@@ -12,7 +12,10 @@
     let confirming = !!params.confirm;
     const again = (focus) => ctx.go('me', { focus, confirm: confirming }, { dir: 'none' });
     const status = root.BMCourse.lessonStatus(ctx.plan, ctx.progress);
-    const weak = root.BMProgress.weakRows(ctx.progress, ctx.table).length;
+    const rulePool = ctx.ruleData ? (ctx.ruleData.allEntries || ctx.ruleData.entries || []) : [];
+    const weak = root.BMProgress.weakRows(ctx.progress, ctx.table).length
+      + (ctx.extraRows ? root.BMProgress.extWeakRows(ctx.progress, ctx.extraRows).length : 0)
+      + root.BMProgress.ruleWeakItems(ctx.progress, rulePool).length;
     const passed = status.filter((x) => x.passed).length;
     const stars = status.reduce((sum, x) => sum + x.stars, 0);
 
@@ -226,9 +229,7 @@
           seg(STR.theme, 'theme', [
             { value: 'system', text: STR.themeSystem }, { value: 'light', text: STR.themeLight }, { value: 'dark', text: STR.themeDark },
           ], (v) => ctx.setTheme(v)),
-          seg(STR.style, 'style', [
-            { value: 'material', text: STR.styleMaterial }, { value: 'glass', text: STR.styleGlass },
-          ], (v) => ctx.setStyle(v)),
+          h('div', { class: 'list-item style-item', 'data-key': 'style' }, h('span', { class: 'li-label', text: STR.style }), C.stylePicker(ctx)),
           item(STR.color, swatches, 'seed'),
           seg(STR.view, 'mirror', [{ value: false, text: STR.read }, { value: true, text: STR.mirror }], (v) => ctx.setMirror(v)),
         ]),

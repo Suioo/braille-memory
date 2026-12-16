@@ -122,6 +122,103 @@
     return [...baseAsExt(ctx, ctx.extScope), ...ctx.extraRows.filter((r) => r.category === ctx.extScope)];
   };
 
+  /** 为标点符号生成简明空方/共用微注（全由 translator.punctCatalog 与 spacing 规则推出）。 */
+  function punctUsageNote(sym, punctMap) {
+    const p = punctMap && punctMap.get(sym);
+    if (!p) return '';
+    if (sym === '冒号、连接号、换行连写号') return STR.spSharedColon;
+    if (sym === '逗号、着重号') return STR.spSharedComma;
+    if (sym.startsWith('双引号') || sym.startsWith('方括号')) {
+      return sym.startsWith('双引号') ? STR.spQuotePair : STR.spParenPair;
+    }
+    if (!p.spacing) return '';
+    if (p.spacing.before && !p.spacing.after) return STR.spOpen;
+    if (!p.spacing.before && p.spacing.after) return STR.spAfter;
+    if (!p.spacing.before && !p.spacing.after) return STR.spNone;
+    return '';
+  }
+
+  /**
+   * 统一 120 符号表（主表 + 扩展表），供「学习 → 符号表」与「练习 → 符号」共用：
+   *  - 分组按认知顺序合并：全部、声母、韵母、标点（23 个合一）、声调、数字、字母（字母符号 + 英语字母）。
+   *  - 保留每行原始 category 以便 BMExt 同类别出题不产生跨类干扰。
+   */
+  function unifiedSymbols(ctx) {
+    if (ctx._unifiedCache && ctx._unifiedCache.table === ctx.table && ctx._unifiedCache.extra === ctx.extraRows) return ctx._unifiedCache;
+    const punctMap = new Map(((ctx.translator && ctx.translator.punctCatalog) || []).map((p) => [p.symbol, p]));
+    const baseWrapped = ctx.table.map((r) => ({
+      id: r.id, symbol: r.symbol, category: r.category, source: r.source, note: '',
+      usageNote: punctUsageNote(r.symbol, punctMap),
+      dots: r.dots, dotsText: r.dotsText,
+      cells: [r.dots.slice()], cellsText: r.dotsText, baseRow: r,
+      group: r.category,
+    }));
+    const extWrapped = (ctx.extraRows || []).map((r) => Object.assign({}, r, {
+      usageNote: punctUsageNote(r.symbol, punctMap) || r.note || '',
+      group: (r.category === '字母符号' || r.category === '英语字母') ? STR.catLetters : r.category,
+    }));
+    const allRows = [];
+    // 按认知顺序组织「全部」：声母 → 韵母 → 标点（主表 + 扩展合一）→ 声调 → 数字 → 字母
+    const order = ['声母', '韵母', '标点', '声调', '数字', STR.catLetters];
+    const combined = baseWrapped.concat(extWrapped);
+    for (const g of order) for (const r of combined) if (r.group === g) allRows.push(r);
+    for (const r of combined) if (!order.includes(r.group)) allRows.push(r);
+
+    const groups = [];
+    for (const g of order) {
+      const cnt = allRows.filter((r) => r.group === g).length;
+      if (cnt > 0) groups.push({ key: g, label: g, count: cnt });
+    }
+    const extModel = root.BMExt.build(allRows);
+    ctx._unifiedExt = extModel;
+    ctx._unifiedCache = { table: ctx.table, extra: ctx.extraRows, allRows, groups, extModel };
+    return ctx._unifiedCache;
+  }
+
+  /** 取得当前统一符号分组下的行集合。 */
+  function symbolScopeRows(ctx, key) {
+    const u = unifiedSymbols(ctx);
+    const k = key || ctx.symbolScope || 'all';
+    if (k === 'all' || !u.groups.some((g) => g.key === k)) return u.allRows;
+    return u.allRows.filter((r) => r.group === k);
+  }
+
+  /** 创建统一的符号范围筛选芯片行（选中自动滚入可见区）。 */
+  function symbolScopeChips(ctx, onChange) {
+    const u = unifiedSymbols(ctx);
+    const items = [['all', STR.all, u.allRows.length], ...u.groups.map((g) => [g.key, g.label, g.count])];
+    if (!items.some(([k]) => k === ctx.symbolScope)) ctx.symbolScope = 'all';
+    const chips = items.map(([key, label, n]) => {
+      const c = W.filterChip(label, ctx.symbolScope === key, () => {
+        if (ctx.symbolScope === key) return;
+        ctx.symbolScope = key;
+        row.select(key);
+        if (c.scrollIntoView) try { c.scrollIntoView({ inline: 'nearest', block: 'nearest' }); } catch (_) { /* 忽略 */ }
+        onChange(key);
+      }, { nav: 'symscope', count: n });
+      c.dataset.scope = key;
+      return c;
+    });
+    const row = W.chipRow(chips, STR.all);
+    row.select = (key) => { for (const c of chips) c.setSelected(c.dataset.scope === key); };
+    return row;
+  }
+
+  /** 平滑切换模块面板（避免玻璃父级 opacity 闪烁；同步归零滚动条）。 */
+  function swapPane(ctx, hostEl, nodes, dir) {
+    const sc = hostEl.closest && hostEl.closest('.page-body');
+    if (sc) sc.scrollTop = 0;
+    hostEl.replaceChildren(...nodes.filter(Boolean));
+    const reduced = typeof root.matchMedia === 'function' && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (ctx.shot || reduced || (ctx.settings && ctx.settings.fx === false)) return;
+    hostEl.classList.remove('pane-in-r', 'pane-in-l');
+    void hostEl.offsetWidth;
+    const cls = dir === 'l' ? 'pane-in-l' : 'pane-in-r';
+    hostEl.classList.add(cls);
+    clearTimeout(hostEl._paneT);
+    hostEl._paneT = setTimeout(() => hostEl.classList.remove(cls), 260);
+  }
+
   /** 阅读 / 镜像 分段按钮（就地改选中态，再通知页面刷新依赖视角的内容）。 */
   function viewSegmented(ctx, onChange) {
     const g = W.segmented(STR.view, [{ value: false, text: STR.read }, { value: true, text: STR.mirror }],
@@ -189,5 +286,54 @@
     holder.addEventListener('pointercancel', (e) => end(e, true));
   }
 
-  root.BMCommon = { swipeCards, copyText, inviteCard, scopeChips, viewSegmented, backBtn, mirrorToggle, sel, moduleNow, moduleSegmented, extScopeChips, extScopeRows };
+  /**
+   * 风格选择：一格一个风格（名称 + 一句话），单选；点了立刻生效。
+   * @param {object} ctx
+   * @param {(name:string) => void} [onPick]
+   */
+  function stylePicker(ctx, onPick) {
+    const names = { material: STR.styleMaterial, glass: STR.styleGlass, paper: STR.stylePaper, line: STR.styleLine, pop: STR.stylePop };
+    const btns = root.BMTheme.STYLES.map((v) => {
+      const on = ctx.settings.style === v;
+      const b = h('button', {
+        class: 'style-tile sl' + (on ? ' selected' : ''), type: 'button', role: 'radio', 'aria-checked': String(on), 'data-style-opt': v, 'data-nav': 'styles',
+        onclick: () => {
+          if (ctx.settings.style === v) return;
+          ctx.setStyle(v);
+          for (const x of btns) { const o = x.dataset.styleOpt === v; x.classList.toggle('selected', o); x.setAttribute('aria-checked', String(o)); }
+          if (onPick) onPick(v);
+        },
+      }, h('span', { class: 'st-name', text: names[v] }), h('span', { class: 'st-desc', text: STR.styleDesc[v] }));
+      return b;
+    });
+    return h('div', { class: 'style-grid', role: 'radiogroup', 'aria-label': STR.style }, ...btns);
+  }
+
+  /**
+   * 换下一题前先让当前题面淡出左移（约 160 ms），再执行 next；截图 / 减弱动效 / 关掉动效时直接执行。
+   * 之前是旧题瞬间消失、新题滑入，衔接处会「闪一下」。
+   * @param {object} ctx
+   * @param {HTMLElement} area 要淡出的区域（题面所在的 .q-page）
+   * @param {() => void} next
+   */
+  function leaveThen(ctx, area, next) {
+    const reduced = typeof root.matchMedia === 'function' && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (ctx.shot || reduced || !area || !(ctx.settings && ctx.settings.fx !== false)) { next(); return; }
+    area.classList.add('q-leave');
+    setTimeout(() => { area.classList.remove('q-leave'); next(); }, 160);
+  }
+
+  /**
+   * 课程页 / 课程结果页顶栏标题：带副标题时拆成双行紧凑结构，避免窄屏硬截断。
+   * @param {{category:string, number:number, title?:string}} lesson
+   */
+  function lessonTitleEl(lesson) {
+    const base = STR.lessonName(lesson.category, lesson.number);
+    if (!lesson.title) return h('h1', { text: base });
+    return h('h1', { class: 'lesson-h1' },
+      h('span', { class: 'lh-sub', text: base }),
+      h('span', { class: 'lh-main', text: lesson.title }));
+  }
+
+  root.BMCommon = { lessonTitleEl, leaveThen, swapPane, stylePicker, swipeCards, copyText, inviteCard, scopeChips, unifiedSymbols, symbolScopeRows, symbolScopeChips, viewSegmented, backBtn, mirrorToggle, sel, moduleNow, moduleSegmented, extScopeChips, extScopeRows };
 })(typeof self !== 'undefined' ? self : this);

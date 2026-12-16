@@ -16,11 +16,21 @@
     const canNext = r.stars >= 1 && !!next;
     const toCourse = () => ctx.go('course', { focus: C.sel('data-lesson', lesson.index) }, { dir: 'back' });
     const stat = (k, v) => h('div', { class: 'stat' }, h('span', { class: 'v num', text: v }), h('span', { class: 'k', text: k }));
-    const wrongRows = r.wrongIds.map((id) => ctx.rowsById.get(id)).filter(Boolean);
+    const wrongChips = r.wrongIds.map((id) => {
+      if (lesson.tasks) {
+        const t = lesson.tasks.find((x) => x.id === id);
+        if (!t) return null;
+        if (t.kind === 'dots') return W.symbolChip({ symbol: t.symbol, dots: t.dots, dotsText: t.dotsText }, ctx.settings.mirror);
+        if (t.kind === 'seq') return W.extSymbolChip({ symbol: t.symbol, cells: t.cells, cellsText: t.cellsText }, ctx.settings.mirror);
+        return W.assistChip(t.symbol);
+      }
+      const row = ctx.rowsById.get(id);
+      return row ? W.symbolChip(row, ctx.settings.mirror) : null;
+    }).filter(Boolean);
 
     const invite = C.inviteCard(ctx);
     const el = h('div', { class: 'page lesson-result-page' },
-      W.topBar(C.backBtn(toCourse), h('h1', { text: STR.lessonName(lesson.category, lesson.number) }), null),
+      W.topBar(C.backBtn(toCourse), C.lessonTitleEl(lesson), null),
       h('div', { class: 'page-body' },
         h('section', { class: 'summary-card' + (r.stars ? ' passed' : '') },
           W.starsEl(r.stars, true),
@@ -28,9 +38,9 @@
           h('div', { class: 'stats' },
             stat(STR.count, String(r.total)),
             r.avgSec != null ? stat(STR.avg, STR.sec(fmtSec(r.avgSec))) : null)),
-        wrongRows.length ? h('section', { class: 'weak-card' },
+        wrongChips.length ? h('section', { class: 'weak-card' },
           h('span', { class: 'lg-wrap', 'aria-hidden': 'true' }, W.legendGlyph('extra')),
-          h('div', { class: 'chip-row wrap', role: 'list', 'aria-label': STR.a11yIncorrect }, wrongRows.map((x) => W.symbolChip(x, ctx.settings.mirror)))) : null,
+          h('div', { class: 'chip-row wrap', role: 'list', 'aria-label': STR.a11yIncorrect }, wrongChips)) : null,
         invite,
         h('div', { class: 'footer two' },
           W.btn(STR.back, toCourse, { variant: 'outlined' }),

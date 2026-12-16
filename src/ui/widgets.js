@@ -215,7 +215,7 @@
    */
   const FLIP_TAP_MAX_MS = 500;
   const FLIP_MOVE_MAX_PX = 10;
-  const FLIP_LOCK_MS = 480; // = --t-flip
+  const FLIP_LOCK_MS = 150; // 只防一次点按被算成两次；翻面中途再点会从当前角度平滑翻回（CSS 过渡可逆），连点不会「卡一下」
   function makeFlip(el, front, back, o) {
     let flipped = false;
     let lockUntil = 0;
@@ -296,10 +296,12 @@
   // ---------- 学习卡 ----------
   function cardEl(row, o) {
     const front = h('div', { class: 'face front' }, h('div', { class: 'sym ' + symClass(row.symbol), text: row.symbol }));
+    const note = row.usageNote || row.note;
     const back = h('div', { class: 'face back' },
       h('div', { class: 'back-head' }, miniCellEl(row.dots, o.mirror, { flippable: true }), h('div', { class: 'sym small', text: row.symbol })),
       h('div', { class: 'card-cell' }, cellEl({ dots: new Set(row.dots), mirror: o.mirror, numbers: true })),
-      h('div', { class: 'digits', text: row.dotsText }));
+      h('div', { class: 'digits', text: row.dotsText }),
+      note ? h('div', { class: 'card-note', text: note }) : null);
     const el = h('div', { class: 'card' }, h('div', { class: 'card-inner' }, front, back));
     return makeFlip(el, front, back, Object.assign({ label: row.symbol + '，' + STR.a11yFlip }, o));
   }
@@ -361,9 +363,21 @@
      */
     let anim = null; // 弹簧动画：{l, r, vl, vr, tl, tr, k, raf, last}
     const stopAnim = () => { if (anim && anim.raf) root.cancelAnimationFrame(anim.raf); anim = null; };
-    const paint = (l, r) => { indEl.style.left = l + 'px'; indEl.style.right = (el.clientWidth - r) + 'px'; };
+    // 玻璃底栏四项等宽，只平移整块玻璃；不逐帧改变模糊面的尺寸。
+    const rigidNav = () => el.classList.contains('nav-bar') && document.documentElement.dataset.style === 'glass';
+    let rigidLeft = 0;
+    const paint = (l, r) => {
+      if (rigidNav()) {
+        rigidLeft = l;
+        indEl.style.transform = 'translate3d(' + l + 'px,0,0)';
+      } else {
+        indEl.style.transform = '';
+        indEl.style.left = l + 'px'; indEl.style.right = (el.clientWidth - r) + 'px';
+      }
+    };
     const frame = (t) => {
       if (!anim) return;
+      if (!el.isConnected) { stopAnim(); return; }
       const s = I.stepIndicator({ left: anim.l, right: anim.r, vl: anim.vl, vr: anim.vr }, { left: anim.tl, right: anim.tr }, (t - anim.last) / 1000, anim.k);
       anim.last = t;
       anim.l = s.left; anim.r = s.right; anim.vl = s.vl; anim.vr = s.vr;
@@ -384,19 +398,29 @@
       st.height = r.height + 'px';
       st.transition = 'none';
       const first = !st.left;
+      if (rigidNav()) { st.left = '0px'; st.right = 'auto'; st.width = r.width + 'px'; }
+      else st.width = '';
       if (!animate || first || reducedNow() || typeof root.requestAnimationFrame !== 'function') {
         stopAnim();
         paint(L, R);
         return;
       }
       if (!anim) {
-        const cs = root.getComputedStyle(indEl);
-        const cl = parseFloat(cs.left);
-        const cr = el.clientWidth - parseFloat(cs.right);
+        let cl;
+        let cr;
+        if (rigidNav()) {
+          cl = rigidLeft;
+          cr = rigidLeft + r.width;
+        } else {
+          const cs = root.getComputedStyle(indEl);
+          cl = parseFloat(cs.left);
+          cr = el.clientWidth - parseFloat(cs.right);
+        }
         anim = { l: Number.isFinite(cl) ? cl : L, r: Number.isFinite(cr) ? cr : R, vl: 0, vr: 0, tl: L, tr: R, k: null, raf: 0, last: 0 };
       }
       anim.tl = L; anim.tr = R;
       anim.k = drag ? I.SPRING.drag : I.SPRING.settle;
+      if (rigidNav()) anim.k = { ...anim.k, rear: anim.k.front };
       if (!anim.raf) { anim.last = now(); anim.raf = root.requestAnimationFrame(frame); }
     };
     let session = null;
@@ -462,8 +486,10 @@
       stopTimer();
       if (r.entered) beginSliding(r);
       busy(600);
-      follow(r.hover);
-      if (r.changed && !r.entered && r.hover >= 0 && hooks.tick) hooks.tick();
+      if (r.changed && !r.entered) {
+        follow(r.hover);
+        if (r.hover >= 0 && hooks.tick) hooks.tick();
+      }
     });
     const finish = (e, canceled) => {
       if (!session || e.pointerId !== pid) return;
@@ -488,8 +514,16 @@
     el.addEventListener('touchmove', (e) => { if (sliding && e.cancelable) e.preventDefault(); }, { passive: false });
     el.addEventListener('selectstart', (e) => { if (sliding || session) e.preventDefault(); });
     el.addEventListener('contextmenu', (e) => { if (sliding || session) e.preventDefault(); });
-    // 滑动中行自己被滚动 / 窗口尺寸变化 / 旋转：重新测量，指示块与指针下的项重新对齐
+    // 滑动中行自己被滚动 / 窗口尺寸变化 / 旋转：重新测量，指示块与指针下的项重新对齐；节点卸载后自清理监听
     const remeasure = () => {
+      if (!el.isConnected) {
+        stopAnim();
+        if (root.removeEventListener) {
+          root.removeEventListener('resize', remeasure);
+          root.removeEventListener('orientationchange', remeasure);
+        }
+        return;
+      }
       if (!session || !sliding) return;
       const m = measure();
       const r = session.remeasure(m.rects, m.box);
@@ -537,7 +571,15 @@
     const placed = () => !!ind.style.left;
     row.sync = () => { busyUntil = Date.now() + 500; slide.place(placed() && row.isConnected); };
     for (const c of chips) { c._row = row; row.append(c); }
-    if (typeof root.ResizeObserver === 'function') new root.ResizeObserver(() => { if (Date.now() > busyUntil || !row.isConnected) slide.resized(); }).observe(row);
+    if (typeof root.ResizeObserver === 'function') {
+      let seen = false;
+      const ro = new root.ResizeObserver(() => {
+        if (row.isConnected) seen = true;
+        else if (seen) { ro.disconnect(); return; }
+        if (Date.now() > busyUntil || !row.isConnected) slide.resized();
+      });
+      ro.observe(row);
+    }
     else if (root.requestAnimationFrame) root.requestAnimationFrame(() => slide.place(false));
     if (root.document && root.document.fonts && root.document.fonts.ready) root.document.fonts.ready.then(() => slide.place(false)).catch(() => {});
     row.chips = chips;
@@ -589,7 +631,15 @@
     // 选中段的 ✓ 占位会让整体宽度立即变化；动画期间忽略这次尺寸回调，否则指示块会被瞬间拉到终点
     group.select = (v) => { cur = v; mark(); busy = Date.now() + 500; slide.place(true); };
     // 首次排版 / 尺寸变化（字号缩放、旋转）后无动画就位
-    if (typeof root.ResizeObserver === 'function') new root.ResizeObserver(() => { if (Date.now() > busy) slide.resized(); }).observe(group);
+    if (typeof root.ResizeObserver === 'function') {
+      let seen = false;
+      const ro = new root.ResizeObserver(() => {
+        if (group.isConnected) seen = true;
+        else if (seen) { ro.disconnect(); return; }
+        if (Date.now() > busy) slide.resized();
+      });
+      ro.observe(group);
+    }
     else if (root.requestAnimationFrame) root.requestAnimationFrame(() => slide.place(false));
     return group;
   }
@@ -627,14 +677,14 @@
       const b = h('button', {
         class: 'nav-item' + (it.key === current ? ' active' : ''), type: 'button', 'data-nav': 'navbar',
         'aria-current': it.key === current ? 'page' : null, 'data-tab': it.key,
-        onclick: (e) => { if (!slide.justDragged() && it.key !== current) onSelect(it.key, e.detail === 0); }, // detail 0 = 键盘触发
+        onclick: (e) => { if (!slide.justDragged() && it.key !== current) onSelect(it.key, e.detail === 0); }, // detail 0 = 键盘触发（current 随 setCurrent 更新）
       }, h('span', { class: 'nav-ind' }, it.icon()), h('span', { class: 'nav-label', text: it.label }));
       b._key = it.key;
       nav.append(b);
       return b;
     });
     const byKey = (k) => btns.find((b) => b._key === k);
-    const cur = byKey(current);
+    let cur = byKey(current);
     let busy = 0;
     let started = false;
     slide = attachSlide(nav, pill, {
@@ -654,15 +704,31 @@
       started = true;
       if (from) {
         // 新导航栏一出现，高亮（图标 / 文字颜色）先留在旧标签上，等指示块滑到一半再交给新标签：隔得远（第 1 → 第 4）时颜色和指示块同步，不会指示块还在路上、字已经变色
-        from.classList.add('active'); cur.classList.remove('active');
-        setTimeout(() => { if (nav.isConnected) { from.classList.remove('active'); cur.classList.add('active'); } }, 150);
+        btns.forEach((item) => item.classList.toggle('active', item === cur));
         void pill.offsetWidth; busy = Date.now() + 500; slide.place(true, cur);
       }
       navPrevKey = current;
     };
     nav.start = start; // 页面插入 DOM 后由 app.js 立即调用：同一帧内就位，指示块不会闪空
+    /** 标签之间切换时复用同一个导航栏（不重建，模糊和背景不中断）：指示块从当前位置滑到新标签。 */
+    nav.setCurrent = (key) => {
+      const b = byKey(key);
+      if (!b || b === cur) return;
+      const prev = cur;
+      cur = b; current = key; navPrevKey = key;
+      prev.removeAttribute('aria-current'); b.setAttribute('aria-current', 'page');
+      btns.forEach((item) => item.classList.toggle('active', item === b));
+      busy = Date.now() + 500;
+      slide.place(true, b);
+    };
     if (typeof root.ResizeObserver === 'function') {
-      new root.ResizeObserver(() => { if (!started) start(); else if (Date.now() > busy) slide.resized(); }).observe(nav);
+      let seen = false;
+      const ro = new root.ResizeObserver(() => {
+        if (nav.isConnected) seen = true;
+        else if (seen) { ro.disconnect(); return; }
+        if (!started) start(); else if (Date.now() > busy) slide.resized();
+      });
+      ro.observe(nav);
     } else if (root.requestAnimationFrame) root.requestAnimationFrame(start);
     return nav;
   }
@@ -736,11 +802,12 @@
         n > 1 ? h('span', { class: 'cell-no num', 'aria-hidden': 'true', text: String(index + 1) }) : null)));
     };
     build(o.mirror);
+    const note = row.note && row.usageNote && row.note !== row.usageNote ? row.note + ' · ' + row.usageNote : (row.note || row.usageNote);
     const back = h('div', { class: 'face back' },
       h('div', { class: 'back-head' }, seqStripEl(row.cells, o.mirror), h('div', { class: 'sym small', text: row.symbol })),
       cellsEl,
       h('div', { class: 'digits', text: row.cellsText }),
-      row.note ? h('div', { class: 'card-note', text: row.note }) : null);
+      note ? h('div', { class: 'card-note', text: note }) : null);
     const el = h('div', { class: 'card' }, h('div', { class: 'card-inner' }, front, back));
     return makeFlip(el, front, back, Object.assign({ label: row.symbol + '，' + STR.a11yFlip }, o));
   }

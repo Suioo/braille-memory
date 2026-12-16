@@ -80,8 +80,8 @@
     };
     inp.addEventListener('input', check);
 
-    const practiceBtn = ctx.ruleData && root.BMRuleRound.availableTypes(ctx.ruleData).includes('judge')
-      ? W.btn(STR.toneGoPractice, () => { ctx.ruleQtype = 'judge'; ctx.module = 'rules'; ctx.wordSource = 'std'; ctx.go('ruleround', { mode: 'practice' }); }, { variant: 'tonal', icon: ICON.play() })
+    const practiceBtn = ctx.ruleData && root.BMRuleRound.availableTypes(ctx.ruleData, { cat: '省写', includePunct: true }).includes('judge')
+      ? W.btn(STR.toneGoPractice, () => { ctx.ruleQtype = 'judge'; ctx.ruleCat = '省写'; ctx.module = 'rules'; ctx.wordSource = 'std'; ctx.go('ruleround', { mode: 'practice', cat: '省写' }); }, { variant: 'tonal', icon: ICON.play() })
       : null;
 
     const el = h('div', { class: 'page tonesheet-page' },

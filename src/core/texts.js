@@ -138,6 +138,53 @@
     return hit ? { version: 1, texts } : null;
   }
 
+  /** 改标题；空标题保留原标题。找不到返回 null。 */
+  function renameText(store, id, title, now) {
+    const t0 = store.texts.find((t) => t.id === id);
+    if (!t0) return null;
+    const title2 = clean(title || '', LIMITS.title).trim() || t0.title;
+    return { version: 1, texts: store.texts.map((t) => (t.id === id ? Object.assign({}, t, { title: title2, updated: now || t.updated }) : t)) };
+  }
+
+  /** 把一篇文本的句子拼回原文（每句一行之间不加分隔，句子本身带标点）。 */
+  const rawOf = (text) => text.sentences.map((s) => s.raw).join('');
+
+  /**
+   * 改一篇文本的内容（和标题）：重新切句。原文没变的句子原样保留（连同手动 / AI 改过的标注和句子 id，练习记录因此保留）；
+   * 新增或改过的句子重新自动标注，用新的 id。不修改传入的 store。
+   * @param {{title?:string, raw:string, now?:string, map:object, provider:object}} o
+   * @returns {{ok:true, store:object, kept:number, added:number}|{ok:false, reason:'empty'|'too-long'|'provider'|'store-size'|'missing', detail?:string}}
+   */
+  function editText(store, id, o) {
+    const t0 = store.texts.find((t) => t.id === id);
+    if (!t0) return { ok: false, reason: 'missing' };
+    const raw = String(o.raw == null ? '' : o.raw).replace(/^﻿/, '');
+    if (!raw.trim()) return { ok: false, reason: 'empty' };
+    if (countChars(raw) > LIMITS.textChars) return { ok: false, reason: 'too-long' };
+    const pool = new Map();
+    for (const s of t0.sentences) { if (!pool.has(s.raw)) pool.set(s.raw, []); pool.get(s.raw).push(s); }
+    let maxN = 0;
+    for (const s of t0.sentences) { const m = /^s(\d+)$/.exec(s.id); if (m) maxN = Math.max(maxN, Number(m[1])); }
+    const sentences = [];
+    let kept = 0; let added = 0;
+    for (const r of A.splitSentences(raw)) {
+      const same = pool.get(r);
+      if (same && same.length) { sentences.push(same.shift()); kept++; continue; }
+      const tk = A.tokenize(r, { map: o.map, provider: o.provider });
+      if (!tk.ok) return { ok: false, reason: 'provider', detail: tk.detail };
+      if (!tk.tokens.length) continue;
+      sentences.push({ id: 's' + (++maxN), raw: r, tokens: tk.tokens });
+      added++;
+    }
+    if (!sentences.length) return { ok: false, reason: 'empty' };
+    const now = o.now || new Date().toISOString();
+    const title = o.title == null ? t0.title : (clean(o.title, LIMITS.title).trim() || t0.title);
+    const texts = store.texts.map((t) => (t.id === id ? Object.assign({}, t, { title, updated: now, sentences }) : t));
+    const next = { version: 1, texts };
+    if (sizeOf(next) > LIMITS.storeChars) return { ok: false, reason: 'store-size' };
+    return { ok: true, store: next, kept, added };
+  }
+
   /**
    * .txt 解码：严格 UTF-8（不是就拒绝，不乱码继续）、去 BOM、限制大小、拒绝二进制。
    * @param {Uint8Array|ArrayBuffer} bytes
@@ -185,5 +232,5 @@
     return { items, entries: items.map((x) => ({ key: x.key, sig: x.sig })), byKey: new Map(items.map((x) => [x.key, x])), status, texts };
   }
 
-  return { LIMITS, SOURCES, emptyStore, normalizeStore, sizeOf, newId, createText, addText, removeText, updateSentence, decodeUtf8, buildItems };
+  return { LIMITS, SOURCES, emptyStore, normalizeStore, sizeOf, newId, createText, addText, removeText, updateSentence, renameText, rawOf, editText, decodeUtf8, buildItems };
 });

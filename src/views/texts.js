@@ -13,9 +13,6 @@
 
   const clip = (s, n) => { const a = Array.from(s); return a.length > n ? a.slice(0, n).join('') + '…' : s; };
 
-  /** 文本框（原生 input / textarea，带标签）。 */
-  const field = (tag, label, attrs) => h(tag, Object.assign({ class: 'field', 'aria-label': label, placeholder: label, spellcheck: 'false', autocomplete: 'off', autocapitalize: 'off' }, attrs));
-
   const p2 = (n) => String(n).padStart(2, '0');
   const when = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()); };
   const num = (v) => (v < 10 ? v.toFixed(1) : String(Math.round(v)));
@@ -75,7 +72,6 @@
     const T = root.BMTexts;
     const scopeOk = () => ctx.textScope === 'all' || ctx.texts.texts.some((t) => t.id === ctx.textScope);
     const info = (id) => ctx.textData.texts.find((t) => t.id === id);
-    let busy = false;
 
     // ---------- 练习入口（范围芯片、开始、复习 / 错题、题量） ----------
     const chipsHolder = h('div', { class: 'chips-holder' });
@@ -124,17 +120,18 @@
       chipsHolder.hidden = ctx.texts.texts.length === 0;
     }
 
-    // ---------- 文本列表 ----------
+    // ---------- 文本列表：一篇一张卡片，点卡片看详情；右侧是编辑、删除两个图标按钮 ----------
     function drawList() {
       listHolder.replaceChildren(...ctx.texts.texts.map((t) => {
         const st = info(t.id);
         const sub = STR.textReady(st.ready, st.total) + (st.ready < st.total ? ' · ' + STR.textIssues(st.total - st.ready) : '');
         const ctl = h('div', { class: 'ti-ctl' });
-        const row = h('div', { class: 'text-item', 'data-text': t.id },
-          h('div', { class: 'ti-main' }, h('span', { class: 'ti-title', text: t.title }), h('span', { class: 'ti-sub' + (st.ready < st.total ? ' warn' : ''), text: sub })), ctl);
+        const open = h('button', { class: 'ti-open sl', type: 'button', 'aria-label': STR.textDetail + ' ' + t.title, onclick: () => ctx.go('textdetail', { textId: t.id }) },
+          h('span', { class: 'ti-title', text: t.title }), h('span', { class: 'ti-sub' + (st.ready < st.total ? ' warn' : ''), text: sub }));
+        const row = h('div', { class: 'text-item', 'data-text': t.id }, open, ctl);
         const idle = () => ctl.replaceChildren(
-          W.btn(STR.textDetail, () => ctx.go('textdetail', { textId: t.id }), { variant: 'text', label: STR.textDetail + ' ' + t.title }),
-          W.btn(STR.textDelete, ask, { variant: 'text', label: STR.textDelete + ' ' + t.title }));
+          W.iconBtn(ICON.edit(), STR.textEdit + ' ' + t.title, () => ctx.go('textedit', { textId: t.id })),
+          W.iconBtn(ICON.trash(), STR.textDelete + ' ' + t.title, ask));
         function ask() {
           row.classList.add('asking');
           ctl.replaceChildren(h('span', { class: 'ti-ask', role: 'alert', text: STR.textDeleteAsk }),
@@ -142,8 +139,8 @@
               W.btn(STR.cancel, () => { row.classList.remove('asking'); idle(); }, { variant: 'text' }),
               W.btn(STR.confirm, () => { deleteText(ctx, t.id); ctx.toast(STR.textDeleted); if (o.onChange) o.onChange(); else redraw(); }, { variant: 'error' })));
           row.scrollIntoView({ block: 'nearest' });
-          const b = ctl.querySelector('button');
-          if (b && !root.matchMedia('(pointer: coarse)').matches) b.focus({ preventScroll: true });
+          const b2 = ctl.querySelector('button');
+          if (b2 && !root.matchMedia('(pointer: coarse)').matches) b2.focus({ preventScroll: true });
         }
         idle();
         return row;
@@ -151,54 +148,9 @@
     }
     function redraw() { if (!o.embedded) drawChips(); drawList(); refreshCounts(); }
 
-    // ---------- 添加面板（默认折叠） ----------
-    const title = field('input', STR.textTitleField, { type: 'text', maxlength: String(T.LIMITS.title) });
-    const area = field('textarea', STR.textPasteField, { rows: '6' });
-    let fromFile = false;
-    area.addEventListener('input', () => { fromFile = false; });
-    const note = h('p', { class: 'text-hint', text: STR.textAuto + '。' + STR.textsLocal + STR.textLimit(T.LIMITS.textChars, T.LIMITS.texts, T.LIMITS.fileBytes / 1024) });
-    const pickBtn = W.btn(STR.textPickFile, async () => {
-      if (busy) return;
-      busy = true;
-      try {
-        const r = await root.bm.pickText();
-        if (r.canceled) return;
-        if (!r.ok) { ctx.toast(STR.textAddReason[r.reason] || STR.textAddReason.read); return; }
-        const d = T.decodeUtf8(r.bytes);
-        if (!d.ok) { ctx.toast(STR.textAddReason[d.reason] || STR.textAddReason.read); return; }
-        area.value = d.text;
-        fromFile = true;
-      } finally { busy = false; }
-    }, { variant: 'tonal' });
-    const addBtn = W.btn(STR.textAdd, add, { variant: 'filled' });
-    async function add() {
-      if (busy) return;
-      busy = true;
-      addBtn.disabled = true;
-      addBtn.querySelector('span').textContent = STR.textAdding;
-      try {
-        const lib = await root.BMPinyinLib.load();
-        if (!lib) { ctx.toast(STR.textAddReason['no-lib']); return; }
-        await new Promise((r) => setTimeout(r, 30)); // 让「标注中…」先画出来
-        const r = T.createText(ctx.texts, { title: title.value, raw: area.value, source: fromFile ? 'file' : 'paste', rng: ctx.rng, map: ctx.translator.map, provider: lib });
-        if (!r.ok) { ctx.toast(STR.textAddReason[r.reason] || STR.textAddReason.provider); return; }
-        ctx.setTexts(T.addText(ctx.texts, r.text));
-        const saved = await ctx.saveTexts();
-        ctx.save();
-        area.value = ''; title.value = ''; fromFile = false;
-        ctx.textScope = r.text.id;
-        ctx.wordSource = 'text'; // 回到练习页时，「词句」的来源芯片停在这篇新文本上
-        if (!saved) ctx.toast(STR.textSaveFail);
-        else ctx.toast(STR.textAdded(r.text.sentences.length));
-        ctx.go('textdetail', { textId: r.text.id });
-      } finally {
-        busy = false;
-        addBtn.disabled = false;
-        addBtn.querySelector('span').textContent = STR.textAdd;
-      }
-    }
-    const panel = W.collapse({ title: STR.textAddPanel, cls: 'text-add', open: false },
-      title, area, note, h('div', { class: 'ta-actions' }, pickBtn, addBtn));
+    // ---------- 添加：打开全屏编辑页（原来折叠在列表下面的小面板太挤） ----------
+    const panel = h('button', { class: 'text-new sl', type: 'button', onclick: () => ctx.go('textedit', {}) },
+      h('span', { class: 'tn-ico', 'aria-hidden': 'true' }, ICON.plus()), h('span', { text: STR.textAddPanel }));
 
     const lenSeg = (() => {
       const g = W.segmented(STR.roundLength, ctx.cfg.round.lengths.map((n) => ({ value: n, text: String(n) })), S.roundLength, (v) => { g.select(v); S.roundLength = v; ctx.save(); });

@@ -156,10 +156,12 @@
       updateHead();
       renderFooter();
     }
+    let leaving = false;
     function cont() {
-      if (phase === 'ask') return;
+      if (phase === 'ask' || leaving) return;
       ctx.clearLater();
-      ask(null, true);
+      leaving = true;
+      C.leaveThen(ctx, body.parentElement, () => { leaving = false; ask(null, true); });
     }
     /** 连对 ≥2 才显示，避免第一题就出现「连对 1」 */
     function showStreak() {

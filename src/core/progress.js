@@ -25,7 +25,7 @@
   const THEMES = ['system', 'light', 'dark'];
   const QTYPES = ['dots', 'choose', 'mix'];
   /** 视觉风格：material（默认）/ glass（玻璃）。旧存档没有该键 → material。 */
-  const STYLES = ['material', 'glass'];
+  const STYLES = ['material', 'glass', 'paper', 'line', 'pop'];
   /** 配色种子名（色值在 palette.js）。 */
   const SEED_NAMES = ['teal', 'indigo', 'green', 'terracotta'];
 
@@ -252,6 +252,34 @@
     return e;
   }
 
+  /**
+   * 闯关测验跨表记错：
+   *  - recordKind === 'ext'：记在 progress.ext.symbols[extRow.id]
+   *  - recordKind === 'rule'：记在 progress.rules.items[ruleItem.key]
+   *  - 其余（主表基础符号 / baseRow）：记在 progress.symbols[row.id]
+   */
+  function recordCourseMistake(progress, item, cfg) {
+    if (!item) return null;
+    if (item.recordKind === 'ext' && item.extRow) {
+      const row = item.extRow;
+      if (row.baseRow) return recordTestMistake(progress, row.baseRow, cfg);
+      const e = ensureExt(progress, row);
+      e.wrong += 1;
+      e.score = nextScore(e.score, false, cfg);
+      return e;
+    }
+    if (item.recordKind === 'rule' && item.ruleItem) {
+      const it = item.ruleItem;
+      if (!progress.rules.items[it.key]) progress.rules.items[it.key] = ruleState(progress, it);
+      const e = progress.rules.items[it.key];
+      e.sig = it.sig;
+      e.wrong += 1;
+      e.score = nextScore(e.score, false, cfg);
+      return e;
+    }
+    return recordTestMistake(progress, item.baseRow || item, cfg);
+  }
+
   /** 待加强：score > 0。 */
   const isWeak = (progress, row) => symState(progress, row).score > 0;
   const weakRows = (progress, rows) => rows.filter((r) => isWeak(progress, r));
@@ -368,7 +396,7 @@
 
   return {
     VERSION, MIN_VERSION, THEMES, QTYPES, STYLES, SEED_NAMES, defaultSettings, createProgress, normalizeProgress, symSig, symState,
-    nextScore, recordAnswer, recordTestMistake, isWeak, weakRows, recordLessonResult, clearProgress,
+    nextScore, recordAnswer, recordTestMistake, recordCourseMistake, isWeak, weakRows, recordLessonResult, clearProgress,
     extSymSig, extState, recordExtAnswer, extWeakRows, ruleState, recordRuleAnswer, ruleWeakItems,
     textState, recordTextAnswer, recordTextRun, textRuns, pruneTextRuns, textWeakItems, removeTextProgress, runCpm, MAX_SENTENCE_MS, RUNS_KEEP, BEST_MIN_ACC,
   };

@@ -22,14 +22,32 @@
   };
   const TYPES = ['translate', 'read', 'judge'];
 
-  /** 各题型的题目池。 */
-  function poolOf(data, type) {
-    if (type === 'judge') return data.judge;
-    return data.words; // translate / read 都用例词（共用同一份进度）
+  /** 各题型的题目池（可选按规则专题 cat 与是否含标点规则题 includePunct 过滤）。 */
+  function poolOf(data, type, opts) {
+    const cat = opts && opts.cat;
+    const includePunct = !!(opts && opts.includePunct);
+    if (type === 'judge') {
+      const base = data.judge || [];
+      const pj = data.punctJudge || [];
+      if (cat === '标点') return pj;
+      if (cat && cat !== 'all') {
+        return base.filter((x) => {
+          const wr = x.word && data.rule && data.rule(x.word.ruleId);
+          if (wr && wr.cat === cat) return true;
+          return (x.rules || []).some((id) => { const r = data.rule && data.rule(id); return r && r.cat === cat; });
+        });
+      }
+      return includePunct ? base.concat(pj) : base;
+    }
+    const base = data.words || [];
+    const pw = data.punctWords || [];
+    if (cat === '标点') return pw;
+    if (cat && cat !== 'all') return base.filter((w) => { const r = data.rule && data.rule(w.ruleId); return r && r.cat === cat; });
+    return includePunct ? base.concat(pw) : base; // translate / read 都用例词（共用同一份进度）
   }
   /** 当前有题可出的题型。 */
-  function availableTypes(data) {
-    return TYPES.filter((t) => poolOf(data, t).length > (t === 'read' ? 1 : 0));
+  function availableTypes(data, opts) {
+    return TYPES.filter((t) => poolOf(data, t, opts).length > (t === 'read' ? 1 : 0));
   }
 
   class RuleRound {
@@ -38,6 +56,8 @@
      * @param {'practice'|'review'|'wrong'} o.mode
      * @param {object} o.data Items.build 的结果（scope:'text' 时是 {words: 文本题目, judge: []}）
      * @param {'rule'|'text'} [o.scope]
+     * @param {string} [o.cat] 规则专题筛选（'all' | '标点' | '省写' | '简写' | '拼写' | '分词连写'）
+     * @param {boolean} [o.includePunct] 是否合并标点专题题库
      * @param {object} o.translator
      * @param {object} o.progress
      * @param {object} o.cfg
@@ -51,6 +71,7 @@
       this.scope = o.scope === 'text' ? 'text' : 'rule';
       this.P = PROG[this.scope];
       if (this.scope === 'text') this.qtype = 'translate'; // 文本只练翻盲文；o.timed = 开了「计时」，每句用时写进记录
+      this.filterOpts = this.scope === 'text' ? undefined : (o.cat || o.includePunct ? { cat: o.cat || 'all', includePunct: !!o.includePunct } : undefined);
       this.index = 0;
       this.current = null;
       this.log = [];
@@ -60,12 +81,12 @@
 
     /** 本轮能出的题型（wrong 模式只算有待加强题目的题型）。 */
     types() {
-      const avail = availableTypes(this.data);
+      const avail = availableTypes(this.data, this.filterOpts);
       const want = this.qtype === 'mix' ? avail : avail.filter((t) => t === this.qtype);
-      return this.mode === 'wrong' ? want.filter((t) => this.P.weak(this.progress, poolOf(this.data, t)).length > 0) : want;
+      return this.mode === 'wrong' ? want.filter((t) => this.P.weak(this.progress, poolOf(this.data, t, this.filterOpts)).length > 0) : want;
     }
     pool(type) {
-      const all = poolOf(this.data, type);
+      const all = poolOf(this.data, type, this.filterOpts);
       return this.mode === 'wrong' ? this.P.weak(this.progress, all) : all;
     }
 
@@ -88,7 +109,7 @@
       const q = { type, item };
       if (type === 'read') {
         q.ask = force && force.ask ? force.ask : (this.rng() < 0.5 ? 'chars' : 'pinyin');
-        q.options = Items.readOptions(this.data.words, item, q.ask, this.rng, this.cfg.options);
+        q.options = Items.readOptions(pool, item, q.ask, this.rng, this.cfg.options);
         if (!q.options) { q.type = 'translate'; q.ask = undefined; delete q.options; }
       }
       this.index++;
@@ -120,7 +141,9 @@
         if (opt && !correct) explain = Items.explain(q.item.result, opt.word.cells, this.translator);
       } else {
         correct = answer.choice === q.item.answer;
-        explain = { rules: q.item.rules.slice() };
+        explain = q.item.family === 'punct'
+          ? { rules: [], text: q.item.explainText || '', cells: q.item.cells || null }
+          : { rules: q.item.rules.slice() };
       }
       this.P.record(this.progress, q.item, correct, this.cfg, this.scope === 'text' && this.timed ? ms : undefined);
       this.log.push({ key: q.item.key, correct, ms: Math.max(0, ms) });

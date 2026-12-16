@@ -77,16 +77,19 @@
       ctx.toast(ok ? STR.aiUndone : STR.textSaveFail);
       ctx.go('textdetail', { textId: params.textId }, { dir: 'none' });
     }, { variant: 'text' }) : null;
-    const practiceBtn = W.btn(STR.start, () => { ctx.textScope = params.textId; ctx.go('ruleround', { mode: 'practice', scope: 'text', textId: params.textId }); }, { variant: 'filled', icon: ICON.play(), cls: 'fab' });
+    const practiceBtn = W.btn(STR.start, () => { ctx.textScope = params.textId; ctx.go('ruleround', { mode: 'practice', scope: 'text', textId: params.textId }); }, { variant: 'filled', icon: ICON.play() });
     const list = h('div', { class: 'sent-list' });
+    // 顶部：标题 + 编辑；下面一张概要卡（可练几句 · 自动标注提示 + 开始练习 / AI 校对），再往下是成绩和逐句列表
     const el = h('div', { class: 'page text-detail' },
-      W.topBar(C.backBtn(back), h('h1', { text: clip(find().title, 14) }), null),
+      W.topBar(C.backBtn(back), h('h1', { text: clip(find().title, 14) }), h('div', { class: 'actions' },
+        W.iconBtn(ICON.edit(), STR.textEdit, () => ctx.go('textedit', { textId: params.textId })))),
       h('div', { class: 'page-body' },
-        h('div', { class: 'text-banner', role: 'note' }, h('span', { class: 'tb-flag', text: STR.textAuto }), summary),
-        aiBtn || undoBtn ? h('div', { class: 'ai-review' }, h('div', { class: 'ta-actions wrap' }, aiBtn, stopBtn, undoBtn), aiBar, aiStatus) : null,
+        h('section', { class: 'td-head' },
+          h('div', { class: 'td-sum' }, summary, h('span', { class: 'td-note', text: STR.textAuto })),
+          h('div', { class: 'td-actions' }, practiceBtn, aiBtn, stopBtn, undoBtn),
+          aiBtn || undoBtn ? h('div', { class: 'ai-review' }, aiBar, aiStatus) : null),
         root.BMTextViews.statsEl(ctx, params.textId),
-        list,
-        h('div', { class: 'footer' }, practiceBtn)));
+        list));
 
     const status = (sid) => ctx.textData.status.get('t:' + params.textId + '#' + sid);
     /** 这句最近 / 最快用时（开「计时」练过才有）。 */

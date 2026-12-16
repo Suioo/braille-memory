@@ -17,14 +17,16 @@
     }
     const tile = (st) => {
       const L = st.lesson;
-      const preview = L.ids.map((id) => ctx.rowsById.get(id).symbol).join(' ');
+      const preview = L.preview || L.ids.map((id) => { const r = ctx.rowsById.get(id); return r ? r.symbol : ''; }).filter(Boolean).join(' ');
+      const label = L.title ? L.category + ' ' + L.number + ' ' + L.title : STR.lessonName(L.category, L.number);
       return h('button', {
         class: 'lesson-tile sl' + (st.passed ? ' passed' : '') + (st.unlocked && !st.passed ? ' current' : ''),
         type: 'button', disabled: !st.unlocked, 'data-nav': 'lessons', 'data-lesson': L.index,
-        'aria-label': STR.lessonName(L.category, L.number) + '，' + (st.unlocked ? STR.a11yStars(st.stars) : STR.a11yLocked),
+        'aria-label': label + '，' + (st.unlocked ? STR.a11yStars(st.stars) : STR.a11yLocked),
         onclick: () => ctx.go('lesson', { index: L.index }),
       },
       h('span', { class: 'ln num', text: String(L.number) }),
+      L.title ? h('span', { class: 'lt', text: L.title }) : null,
       st.unlocked ? W.starsEl(st.stars) : h('span', { class: 'lock' }, ICON.lock()),
       h('span', { class: 'preview', text: preview }));
     };

@@ -5,21 +5,23 @@
 > 非官方产品，与标准的发布机构无关。数据已尽力核对，但仍可能有误，见下文「数据来源与准确性」。
 
 <p>
-  <img src="docs/images/welcome.png" width="190" alt="首次使用的外观设置">
-  <img src="docs/images/learn.png" width="190" alt="学习：符号卡片">
-  <img src="docs/images/practice-question.png" width="190" alt="练习：按点位作答">
-  <img src="docs/images/rule-card.png" width="190" alt="规则卡">
-  <img src="docs/images/text-annotation.png" width="190" alt="自定义文本的标注详情">
+  <img src="docs/images/welcome.png" width="155" alt="首次使用引导">
+  <img src="docs/images/learn.png" width="155" alt="学习：120 符号表与卡片翻记">
+  <img src="docs/images/rule-card.png" width="155" alt="学习：结构化核心规则卡片">
+  <img src="docs/images/course.png" width="155" alt="闯关：标点与省写简写阶段">
+  <img src="docs/images/practice-question.png" width="155" alt="多方标点点位作答">
+  <img src="docs/images/text-annotation.png" width="155" alt="自定义文本的标注详情">
 </p>
 
 ## 功能
 
-- **学习 / 练习 / 闯关 / 设置** 四个标签页：学习卡、练习、分课（评星、顺序解锁）、复习与错题
-- **点位与符号互相识别**：按点位作答，或在选项中选择；支持镜像（写）/ 正读（读）两种视角
-- **扩展符号**：多方标点、字母符号、数字、英语字母
-- **规则与词句**：规则卡（带标题与标准页码）；词句翻盲文、盲文读词、规则判断；答错时指出错在第几方、依据哪条规则
-- **自定义文本练习**：导入 .txt 或粘贴文本，自动分词并标注拼音（自动标注可能有误，可逐句核对、拆分 / 合并 / 改拼音），按整句练习翻盲文；可开启计时，记录每句用时、最好成绩与近期趋势；文本和进度只在本机，可随时删除
-- **Material Design 3** 界面：浅色 / 深色 / 跟随系统，四种主题色，另有玻璃风格；键盘与触屏均可操作，支持读屏与减弱动效
+- **学习 / 练习 / 闯关 / 设置** 四个标签页：
+  - **学习**收拢为「符号表 | 核心规则」两段，阅读 / 扎写镜像视角统一收归顶栏。符号表整合全部 **120 个符号**（声母、韵母、全部 23 个标点及空方微注、声调、数字、字母），支持卡片翻记与同组网格总览一键切换，并可直达「练这一组」。
+  - **核心规则**采用结构化专题卡片，直观展示「的、么、你、他、她、它」六字简写全表与同音「得」对比、后接零声母不简写（「她」例外仍简写）正反对照、「他 / 它 / 她」对比、声调省写规则与例外，以及全套标点空方、两标点连用、共用点位与换行连写号规则。
+  - **闯关**涵盖四大阶段（声母、韵母、标点与规则、省写与简写，共 23 课 69 星），每课按「学 → 练 → 测」推进并顺序解锁评星。
+  - **练习**整合为「符号 | 规则与词句」，支持按点位作答、选项识别、词句翻盲文、盲文读词、规则判断、错题复习与按专题精准筛选；翻盲文答错时指出错在第几方及具体错因（省调、空方、简写与阻断等）和标准条款。
+- **自定义文本练习**：导入 `.txt` 或粘贴文本，支持随时编辑标题与正文，自动分词并标注拼音（自动标注可能有误，可逐句核对、拆分 / 合并 / 改拼音），按整句练习翻盲文；可开启计时，记录每句用时、最好成绩与近期趋势；文本和进度只在本机，可随时删除
+- **五种界面风格**：Material Design 3、液态玻璃、点字纸、线描、积木；支持浅色 / 深色 / 跟随系统与四种主题色；键盘与触屏均可操作，支持读屏与减弱动效
 - **首次使用引导**：第一次打开先挑主题、配色、风格和默认视角，选了立刻生效
 - **手柄**：Xbox / PS5 / Switch Pro / Joy-Con 可操控，答对答错和点位有不同的震动
 - **文字盲文互转**：输入中文直接看盲文点位（可复制 Unicode 盲文）；用六点键盘或粘贴盲文还原成带调拼音，简写字直接认出
@@ -114,6 +116,6 @@ npm run android:build    # 调试版 APK → dist/盲文记忆-debug.apk
 
 ## English summary
 
-**Braille Memory (盲文记忆)** is a free, offline practice app for memorising the dot patterns of *Current Chinese Braille* (the Chinese national standard GF 0019—2018): initials, finals, tones, punctuation, digits, letters, and whole-sentence translation. It runs as a Windows desktop app (Electron) and an Android app (Capacitor), is written in plain HTML/CSS/JS, and keeps all progress on your device. Custom texts can be imported and annotated with pinyin (automatic annotation may contain errors).
+**Braille Memory (盲文记忆)** is a free, offline practice app for memorising the dot patterns and spelling rules of *Current Chinese Braille* (the Chinese national standard GF 0019—2018): 120 symbols (initials, finals, all 23 punctuation marks with spacing notes, tones, digits, letters), structured rule guides (contractions & zero-initial blocking, tone omission & exceptions, punctuation spacing, segmentation), a 4-stage star-rated curriculum, and whole-sentence translation across 5 visual styles (Material, Liquid Glass, Braille Paper, Line, Pop). It runs as a Windows desktop app (Electron) and an Android app (Capacitor), is written in plain HTML/CSS/JS, and keeps all progress on your device. Custom texts can be imported, edited, and annotated with pinyin (automatic annotation may contain errors).
 
 This is an unofficial project; the braille data was compiled from the standard and checked against its example words, but may still contain mistakes. The standard's PDF is not included. Build from source with `npm ci && npm test && npm start` (Node.js 22+). Licensed under the GNU General Public License v3.0 or later (GPL-3.0-or-later); see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Issues and pull requests are welcome (please read [CONTRIBUTING.md](CONTRIBUTING.md); braille data changes must cite the page number in the standard). Downloads are on [GitHub Releases](https://github.com/Suioo/braille-memory/releases/latest). Developed with the assistance of [Claude Code](https://claude.com/claude-code).

@@ -15,17 +15,22 @@
     const stat = (k, v) => h('div', { class: 'stat' }, h('span', { class: 'v num', text: v }), h('span', { class: 'k', text: k }));
     const isTexts = params.module === 'texts' && !!ctx.textData;
     const isRules = params.module === 'rules' && !!ctx.ruleData;
-    const isExt = params.module === 'ext' && !!ctx.ext;
-    const wrongRows = isRules || isTexts ? [] : sm.wrongIds.map((id) => (isExt ? ctx.ext.byId.get(id) || C.extScopeRows(ctx).find((r) => r.id === id) : ctx.rowsById.get(id))).filter(Boolean);
-    const wrongItems = isRules ? (sm.wrongKeys || []).map((k) => ctx.ruleData.byKey.get(k)).filter(Boolean)
+    const isExt = params.module === 'ext' && !!(ctx.ext || params.symbolScope);
+    const extRows = isExt ? (params.symbolScope ? C.symbolScopeRows(ctx, params.symbolScope) : C.extScopeRows(ctx)) : [];
+    const ruleMap = isRules ? (ctx.ruleData.allByKey || ctx.ruleData.byKey) : null;
+    const wrongRows = isRules || isTexts ? [] : sm.wrongIds.map((id) => (isExt ? extRows.find((r) => r.id === id) || (ctx.ext && ctx.ext.byId.get(id)) : ctx.rowsById.get(id))).filter(Boolean);
+    const wrongItems = isRules ? (sm.wrongKeys || []).map((k) => ruleMap.get(k)).filter(Boolean)
       : isTexts ? (sm.wrongKeys || []).map((k) => ctx.textData.byKey.get(k)).filter(Boolean) : [];
-    const ruleChip = (it) => W.assistChip(isTexts ? Array.from(it.chars).slice(0, 10).join('') + (Array.from(it.chars).length > 10 ? '…' : '') : it.family ? (it.family === 'tone' ? it.raw : it.char) + ' · ' + it.word.chars : it.chars);
+    const ruleChip = (it) => W.assistChip(isTexts ? Array.from(it.chars).slice(0, 10).join('') + (Array.from(it.chars).length > 10 ? '…' : '')
+      : it.family === 'punct' ? it.targetLabel + ' · ' + it.chars
+      : it.family ? (it.family === 'tone' ? it.raw : it.char) + ' · ' + it.word.chars : it.chars);
+    const ruleOpts = isRules ? { cat: params.cat || ctx.ruleCat || 'all', includePunct: true } : undefined;
     const canAgain = sm.mode !== 'wrong' || (isTexts
       ? root.BMProgress.textWeakItems(ctx.progress, ctx.textRoundData(params.textId || 'all').words).length > 0
       : isRules
-      ? root.BMProgress.ruleWeakItems(ctx.progress, root.BMRuleRound.availableTypes(ctx.ruleData).flatMap((t) => root.BMRuleRound.poolOf(ctx.ruleData, t))).length > 0
+      ? root.BMProgress.ruleWeakItems(ctx.progress, root.BMRuleRound.availableTypes(ctx.ruleData, ruleOpts).flatMap((t) => root.BMRuleRound.poolOf(ctx.ruleData, t, ruleOpts))).length > 0
       : isExt
-        ? root.BMProgress.extWeakRows(ctx.progress, C.extScopeRows(ctx)).length > 0
+        ? root.BMProgress.extWeakRows(ctx.progress, extRows).length > 0
         : root.BMProgress.weakRows(ctx.progress, ctx.scopeRows()).length > 0);
 
     // 文本 + 计时：每方用时、每分钟方数（合计所有涉及的文本）、新纪录与各篇成绩（折叠）
@@ -65,7 +70,7 @@
         invite,
         h('div', { class: 'footer two' },
           W.btn(STR.back, leave, { variant: 'outlined', autofocus: !canAgain }),
-          canAgain ? W.btn(STR.again, () => ctx.go(isRules || isTexts ? 'ruleround' : isExt ? 'extround' : 'round', isTexts ? { mode: sm.mode, scope: 'text', textId: params.textId } : { mode: sm.mode }), { variant: 'filled', icon: ICON.review(), autofocus: true }) : null)));
+          canAgain ? W.btn(STR.again, () => ctx.go(isRules || isTexts ? 'ruleround' : isExt ? 'extround' : 'round', isTexts ? { mode: sm.mode, scope: 'text', textId: params.textId } : isRules ? { mode: sm.mode, cat: params.cat } : isExt ? { mode: sm.mode, symbolScope: params.symbolScope } : { mode: sm.mode }), { variant: 'filled', icon: ICON.review(), autofocus: true }) : null)));
     ctx.fx.countUp(el.querySelector('.big-num'));
     ctx.say(STR.pct(sm.acc));
 

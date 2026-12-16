@@ -86,7 +86,7 @@
             label(STR.color),
             swatches(),
             label(STR.style),
-            seg(STR.style, [{ value: 'material', text: STR.styleMaterial }, { value: 'glass', text: STR.styleGlass }], S.style, (v) => ctx.setStyle(v))),
+            root.BMCommon.stylePicker(ctx)),
           actions(W.btn(STR.welcomeBack, () => go(0), { variant: 'text' }), W.btn(STR.welcomeNext, () => go(2), { autofocus: true })));
       } else if (step === 2) {
         demoHolder = h('div', { class: 'welcome-demo' });

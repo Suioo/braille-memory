@@ -14,11 +14,13 @@ const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)
 
   const $app = document.getElementById('app');
   const $status = document.getElementById('status');
+  const android = /Android/i.test(navigator.userAgent);
+  document.documentElement.dataset.platform = android ? 'android' : 'desktop';
 
   /** 共享上下文（页面只通过它读写状态）。 */
   const ctx = {
     table: [], cats: [], rowsById: new Map(), plan: [], cfg: null, progress: null,
-    extraRows: null, ext: null, translator: null, ruleData: null, module: 'base', extScope: 'all', ruleScope: 'all', ruleQtype: 'mix', textScope: 'all', // 扩展符号：extraRows 为 null = 无扩展表，相关入口隐藏
+    extraRows: null, ext: null, translator: null, ruleData: null, module: 'base', extScope: 'all', ruleScope: 'all', ruleQtype: 'mix', ruleCat: 'all', symbolScope: 'all', learnView: 'card', textScope: 'all', // 扩展符号：extraRows 为 null = 无扩展表，相关入口隐藏
     shot: false, rng: Math.random,
     get settings() { return ctx.progress.settings; },
   };
@@ -38,7 +40,38 @@ const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)
    */
   let currentName = null;
   let forceDir = null; // 预测性返回确认时：页面自己处理返回（onKey 里 ctx.go）也不再播入场动画，避免在手势动画之后又闪一下
+  let tabTransition = null;
+  let tabRequest = 0;
   ctx.go = function (name, params, opts) {
+    const request = opts && opts.dir === 'none' ? tabRequest : ++tabRequest;
+    if (tabTransition && (!opts || opts.dir !== 'none')) {
+      const pending = tabTransition;
+      pending.skipTransition();
+      pending.updateCallbackDone.then(() => {
+        if (request === tabRequest) {
+          tabTransition = null;
+          delete document.documentElement.dataset.tabSlide;
+          ctx.go(name, params, opts);
+        }
+      });
+      return;
+    }
+    // 截取已渲染的玻璃页再移动：避免两整页的 backdrop-filter 在移动中逐帧重新采样。
+    // 导航留在实时 DOM 中，手势与指示块不进入截图。
+    const glassTab = document.documentElement.dataset.style === 'glass' && current && current.tab && TABS.some((t) => t.key === name);
+    if (glassTab && name !== currentName && (!opts || !opts.dir || opts.dir === 'tab') &&
+        !android && !ctx.shot && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const html = document.documentElement;
+      html.dataset.tabSlide = TABS.findIndex((t) => t.key === name) > TABS.findIndex((t) => t.key === current.tab) ? 'r' : 'l';
+      const transition = document.startViewTransition(() => ctx.go(name, params, { dir: 'none' }));
+      tabTransition = transition;
+      transition.ready.catch(() => {}); // 连续输入主动跳过截图动画时，ready 会以 AbortError 拒绝。
+      transition.finished.catch(() => {}).finally(() => {
+        if (tabTransition === transition) { tabTransition = null; delete html.dataset.tabSlide; }
+      });
+      return;
+    }
+    if (ctx.progress) document.documentElement.dataset.view = ctx.settings.mirror ? 'mirror' : 'read'; // 视角小字（styles.css 的 .cell-card::before）
     ctx.clearLater();
     ctx.fx.cancel(); // 换页：立即停掉粒子 / 光圈
     const wasTab = !!(current && current.tab);
@@ -51,6 +84,49 @@ const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)
     currentName = name;
     if (root.BMFrameProbe) { root.BMFrameProbe.scene(name); root.BMFrameProbe.tag('转场', 520); }
     const isTab = !!view.tab;
+    // 标签页之间切换（含原地刷新）：保留同一个 .screen 和底栏，只换中间的页面——底栏的模糊、背景的流动都不中断，不会「先透明再模糊」
+    const oldScreen = $app.querySelector(':scope > .screen.with-nav');
+    const oldNav = oldScreen && oldScreen.querySelector(':scope > .nav-bar');
+    const oldPage = oldScreen && oldScreen.querySelector(':scope > .page:not(.page-leaving)');
+    if (isTab && wasTab && oldNav && oldPage && oldNav.setCurrent) {
+      // 不让快速连点累积多张仍带实时模糊的退出页。
+      oldScreen.querySelectorAll(':scope > .page-leaving').forEach((el) => el.remove());
+      let dir2 = (opts && opts.dir) || 'tab';
+      if (dir2 === 'tab' && ctx.lastTab && ctx.lastTab !== view.tab) {
+        const at = (k) => TABS.findIndex((t) => t.key === k);
+        dir2 = at(view.tab) > at(ctx.lastTab) ? 'tab-r' : 'tab-l';
+      } else if (dir2 === 'tab') dir2 = 'none';
+      for (const c of [...oldScreen.classList]) if (c.startsWith('anim-')) oldScreen.classList.remove(c);
+      oldNav.setCurrent(view.tab);
+      if (dir2 === 'none' || ctx.shot) {
+        oldScreen.replaceChild(view.el, oldPage);
+      } else {
+        const noLeave = android && document.documentElement.dataset.style === 'glass';
+        if (noLeave) {
+          oldScreen.replaceChild(view.el, oldPage);
+        } else {
+          // 新旧页面同时动：旧页向反方向滑出淡出（叠在上面、不可点），新页从另一侧滑入——不再是旧页瞬间消失
+          oldScreen.insertBefore(view.el, oldPage);
+          oldPage.classList.add('page-leaving', dir2 === 'tab-r' ? 'leave-l' : 'leave-r');
+          oldPage.setAttribute('aria-hidden', 'true'); oldPage.inert = true;
+          setTimeout(() => oldPage.remove(), 460);
+          void oldScreen.offsetWidth;
+        }
+        const cls = 'anim-' + dir2;
+        const token = (oldScreen._animToken || 0) + 1;
+        oldScreen._animToken = token;
+        oldScreen.classList.add(cls);
+        const done = () => { if (oldScreen._animToken === token) oldScreen.classList.remove(cls); };
+        view.el.addEventListener('animationend', (e) => { if (e.target === view.el) done(); });
+        setTimeout(done, 700);
+      }
+      ctx.lastTab = view.tab;
+      if (keepScroll) { const nb = oldScreen.querySelector('.page-body'); if (nb) nb.scrollTop = keepScroll; }
+      const tgt = (params.focus && oldScreen.querySelector(params.focus)) || (COARSE ? null : oldScreen.querySelector('[data-autofocus]'));
+      (tgt || oldScreen).focus({ preventScroll: true });
+      syncHistory();
+      return view;
+    }
     const screen = h('main', { class: 'screen' + (isTab ? ' with-nav' : ''), tabindex: '-1' }, view.el,
       isTab ? W.navBar(TABS, view.tab, (k, byKey) => ctx.go(k, byKey ? { focus: '.nav-item.active' } : {}, { dir: 'tab' })) : null);
     let dir = forceDir || (opts && opts.dir);
@@ -70,6 +146,7 @@ const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)
     }
     if (isTab) ctx.lastTab = view.tab;
     $app.replaceChildren(screen);
+    if (!ctx.shot && screen.querySelector('.cell-card.input-cell')) setTimeout(() => ctx.flashView(), 350); // 进入答题：提示一下当前视角
     const navEl = screen.querySelector('.nav-bar');
     if (navEl && navEl.start) navEl.start(); // 导航指示块在首次绘制前就位
     // 原地刷新（设置项改动等）保留滚动位置，否则「设置」页每点一下都会跳回顶部
@@ -203,7 +280,22 @@ const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)
     t._scrollT = setTimeout(() => t.classList.remove('is-scrolling'), 900);
   }, true);
   W.hooks.tick = () => ctx.haptic('tick'); // 分段按钮滑过 / 迷你点图翻面的轻震
-  ctx.setMirror = (m) => { ctx.settings.mirror = !!m; ctx.save(); };
+  ctx.setMirror = (m) => {
+    ctx.settings.mirror = !!m; ctx.save();
+    document.documentElement.dataset.view = m ? 'mirror' : 'read';
+    if (ctx.shot) return;
+    // 有点阵卡时，在卡片上短暂显示视角小字；没有（学习页等）时弹一句说明
+    if (!ctx.flashView()) ctx.toast(m ? STR.viewToastMirror : STR.viewToastRead);
+  };
+  /** 点阵卡顶部短暂显示「阅读视角 / 扎写视角」小字。@returns {boolean} 页面上有没有点阵卡 */
+  ctx.flashView = () => {
+    const cards = [...document.querySelectorAll('.screen .cell-card')].filter((c) => !c.closest('.face'));
+    if (!cards.length) return false;
+    for (const c of cards) c.classList.remove('view-flash');
+    void cards[0].offsetWidth;
+    for (const c of cards) c.classList.add('view-flash');
+    return true;
+  };
   ctx.setTheme = (t) => { ctx.settings.theme = t; root.bm.setTheme(t); ctx.save(); };
   ctx.setSeed = (name) => { ctx.settings.seed = name; root.BMTheme.setSeed(name); ctx.save(); };
   ctx.setStyle = (name) => { ctx.settings.style = name; root.BMTheme.setStyle(name); ctx.save(); };
@@ -222,7 +314,7 @@ const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)
     ctx.textData = null;
     try { if (ctx.translator) ctx.textData = root.BMTexts.buildItems(ctx.texts, ctx.translator); } catch (_) { ctx.textData = null; }
   };
-  /** 文本练习用的题目池（scope 'all' 或某一篇）；没有引擎时为 null。 */
+  /** 规则 / 词句练习题目池（支持按专题筛选）。 */
   ctx.textRoundData = (textId) => (ctx.textData ? {
     words: ctx.textData.items.filter((i) => !textId || textId === 'all' || i.textId === textId), judge: [],
     rule: ctx.ruleData ? ctx.ruleData.rule : () => null, byKey: ctx.textData.byKey,
@@ -230,7 +322,7 @@ const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)
   const textEntries = () => (ctx.textData ? ctx.textData.entries : undefined);
   /** 清洗记录时用的当前 textEntries（文本库不可用 = undefined，记录原样保留）。 */
   ctx.normProgress = (raw) => {
-    const p = P.normalizeProgress(raw, ctx.table, ctx.plan, ctx.cfg, catNames(), ctx.extraRows || undefined, ctx.ruleData ? ctx.ruleData.entries : undefined, textEntries());
+    const p = P.normalizeProgress(raw, ctx.table, ctx.plan, ctx.cfg, catNames(), ctx.extraRows || undefined, ctx.ruleData ? (ctx.ruleData.allEntries || ctx.ruleData.entries) : undefined, textEntries());
     P.pruneTextRuns(p, new Set(ctx.texts.texts.map((t) => t.id)));
     return p;
   };
@@ -256,7 +348,7 @@ const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)
   ctx.pickImport = async () => {
     const r = await root.bm.pickRecord();
     if (!r || !r.ok) return r && r.canceled ? { canceled: true } : { ok: false, reason: (r && r.reason) || 'read' };
-    return root.BMBackup.parseImport(r.text, ctx.table, ctx.plan, ctx.cfg, catNames(), ctx.extraRows || undefined, ctx.ruleData ? ctx.ruleData.entries : undefined, ctx.translator ? {
+    return root.BMBackup.parseImport(r.text, ctx.table, ctx.plan, ctx.cfg, catNames(), ctx.extraRows || undefined, ctx.ruleData ? (ctx.ruleData.allEntries || ctx.ruleData.entries) : undefined, ctx.translator ? {
       normalize: root.BMTexts.normalizeStore,
       current: ctx.texts,
       entries: (store) => { try { return root.BMTexts.buildItems(store, ctx.translator).entries; } catch (_) { return undefined; } },
@@ -530,11 +622,52 @@ const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)
       ctx.go('practice');
       await new Promise((res) => setTimeout(res, 300));
     },
+    'text-edit': async () => {
+      const lib = await new Promise((res) => { const sc = document.createElement('script'); sc.src = 'vendor/pinyin-pro.js'; sc.onload = () => res(root.BMPinyinProvider.createProvider(root.pinyinPro, {})); document.head.append(sc); });
+      const r = root.BMTexts.createText(ctx.texts, { title: '春天', raw: '春天来了，小草绿了。我们一起去公园玩。', source: 'paste', rng: ctx.rng, map: ctx.translator.map, provider: lib });
+      ctx.texts = root.BMTexts.addText(ctx.texts, r.text);
+      ctx.rebuildTexts();
+      ctx.go('textedit', { textId: r.text.id });
+    },
     tonesheet: async () => {
       ctx.go('tonesheet');
       const inp = document.querySelector('.tonesheet-page input'); if (inp) { inp.value = 'fēngfān hépíng kuàilè'; inp.dispatchEvent(new Event('input')); }
     },
     'learn-rules': () => { ctx.module = 'rules'; ctx.go('learn'); },
+    /** 各标签页的可滚动量（scrollHeight - clientHeight），内容放得下时应为 0。 */
+    'scroll-check': async () => {
+      const out = [];
+      for (const [name, mod] of [['learn', 'base'], ['practice', 'base'], ['practice', 'ext'], ['course', null], ['me', null]]) {
+        if (mod) ctx.module = mod;
+        ctx.go(name);
+        await new Promise((r) => setTimeout(r, 120));
+        const b = document.querySelector('.page-body');
+        out.push(name + (mod ? '/' + mod : '') + '=' + (b.scrollHeight - b.clientHeight));
+      }
+      console.warn('scroll-check ' + out.join(' '));
+    },
+    /** 学习卡：先换一张（带 q-enter 动画），再翻面；输出背面是否真的朝前（getComputedStyle 的 transform 与可见性）。 */
+    'learn-flip-check': async () => {
+      ctx.go('learn');
+      document.querySelector('.controls .lg-btn:last-child').click();
+      await new Promise((r) => setTimeout(r, 500));
+      document.querySelector('.card').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await new Promise((r) => setTimeout(r, 900));
+      const card = document.querySelector('.card'); const back = card.querySelector('.face.back');
+      console.warn('flip-check flipped=' + card.classList.contains('flipped') + ' backVis=' + getComputedStyle(back).visibility + ' innerAnim=' + getComputedStyle(card.querySelector('.card-inner')).animationName);
+    },
+    /** 标签切换复用同一个底栏：输出切换前后是否同一个元素、当前选中项。 */
+    'tab-reuse': async () => {
+      ctx.go('learn');
+      const a = document.querySelector('.nav-bar');
+      document.querySelector('.nav-item[data-tab="practice"]').click();
+      await new Promise((r) => setTimeout(r, 300));
+      const b = document.querySelector('.nav-bar');
+      await new Promise((r) => setTimeout(r, 1500));
+      const pill = document.querySelector('.nav-pill'); const act = document.querySelector('.nav-item.active');
+      console.warn('tab-reuse pill=' + pill.style.left + ' btn=' + (act.offsetLeft + 4));
+      console.warn('tab-reuse same=' + (a === b) + ' active=' + document.querySelector('.nav-item.active').dataset.tab + ' page=' + !!document.querySelector('.practice-page') + ' screens=' + document.querySelectorAll('.screen').length);
+    },
     /** 扩展 → 标点：连同基础表的 4 个单方标点，共 23 个。 */
     'ext-punct': () => { ctx.module = 'ext'; ctx.extScope = '标点'; ctx.go('practice'); },
     'ext-punct-q': () => {
@@ -740,19 +873,20 @@ const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)
     try { root.BMPinyinLib.setWords(ctx.ruleData ? root.BMPinyinProvider.exampleChunks(ctx.ruleData.words, ctx.translator.parse).flat() : []); } catch (_) { /* 无 */ }
     ctx.cats = root.BMCsv.categoriesOf(ctx.table);
     ctx.rowsById = new Map(ctx.table.map((r) => [r.id, r]));
-    ctx.plan = root.BMCourse.planLessons(ctx.table, ctx.cfg.lessonSize);
+    ctx.plan = root.BMCourse.planCurriculum({ table: ctx.table, extra: ctx.extraRows, ruleData: ctx.ruleData, translator: ctx.translator, size: ctx.cfg.lessonSize });
     // 自定义文本库：读入后清洗；没有翻盲文引擎时题目为 null，已有文本记录原样保留
     { const n = root.BMTexts.normalizeStore(b.texts); ctx.texts = n.ok ? n.store : root.BMTexts.emptyStore(); }
     ctx.rebuildTexts();
     ctx.progress = ctx.normProgress(b.progress);
     ctx.shot = !!b.shot;
+    if (ctx.shot) document.documentElement.dataset.shot = '1'; // 截图模式：关掉无限循环的装饰动画（会让离屏渲染崩溃）
     ctx.version = b.version || '';
     ctx.hasUndo = false;
     if (!b.shot) { try { ctx.hasUndo = !!(await root.bm.loadBackup()); } catch (_) { ctx.hasUndo = false; } }
     ctx.contact = b.contact || null;
     if (!b.shot && root.BMAiViews) root.BMAiViews.loadConfig(ctx); // AI 校对配置（可选；异步读，设置页打开前就绪） // 本机私有联系方式（可缺失）；不记录日志
     if (b.shot && b.fontScale) document.documentElement.style.fontSize = (b.fontScale * 100) + '%'; // 模拟安卓文字缩放
-    shotStyle = b.style === 'glass' ? 'glass' : 'material';
+    shotStyle = root.BMTheme.STYLES.includes(b.style) ? b.style : 'material';
     shotSeed = b.seed || root.BMPalette.DEFAULT_SEED;
     if (b.shot && b.style) ctx.settings.style = b.style;
     root.BMTheme.setSeed(b.shot ? shotSeed : ctx.settings.seed);

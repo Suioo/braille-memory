@@ -53,6 +53,10 @@
     review: () => icon(P('M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5')),
     hint: () => icon(P('M9.5 18h5M10.5 21h3'), P('M12 3a6 6 0 0 0-3.5 10.9V15.5h7v-1.6A6 6 0 0 0 12 3z')),
     timer: () => icon(s('circle', { cx: 12, cy: 13.5, r: 7.5 }), P('M12 9.5v4l2.5 1.5M9.5 2.5h5')),
+    edit: () => icon(P('M4.5 19.5l1-4.2L15.8 5a2 2 0 0 1 2.9 0l.3.3a2 2 0 0 1 0 2.9L8.7 18.5z'), P('M13.5 7.3l3.2 3.2')),
+    trash: () => icon(P('M4.5 7h15M10 11v6M14 11v6'), P('M6.5 7l.8 12a2 2 0 0 0 2 1.9h5.4a2 2 0 0 0 2-1.9l.8-12M9.5 7V4.8a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V7')),
+    grid: () => icon(s('rect', { x: 4, y: 4, width: 7, height: 7, rx: 1.5 }), s('rect', { x: 13, y: 4, width: 7, height: 7, rx: 1.5 }), s('rect', { x: 4, y: 13, width: 7, height: 7, rx: 1.5 }), s('rect', { x: 13, y: 13, width: 7, height: 7, rx: 1.5 })),
+    card: () => icon(s('rect', { x: 5, y: 3.5, width: 14, height: 17, rx: 2.5 }), P('M9 9h6M9 13h4')),
   };
 
   /** 显示宽度：汉字记 1，其它记 0.6；用于选择符号字号档 s/m/l。 */

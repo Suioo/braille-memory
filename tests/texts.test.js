@@ -149,3 +149,35 @@ test('buildItems ignores nothing silently: a sentence with an unresolved unsuppo
   const fixed = T.updateSentence(store, t.id, 's1', toks, 'x');
   assert.equal(T.buildItems(fixed, tr).items.length, 1);
 });
+
+test('renameText / editText: title changes; unchanged sentences keep id and tokens; new ones get fresh ids', () => {
+  const r = mk(T.emptyStore(), sample(), { title: '旧标题' });
+  let store = T.addText(T.emptyStore(), r.text);
+  const id = r.text.id;
+  store = T.renameText(store, id, '  新标题 ', '2026-01-02T00:00:00.000Z');
+  assert.equal(store.texts[0].title, '新标题');
+  assert.equal(T.renameText(store, id, '   ').texts[0].title, '新标题', 'empty title keeps the old one');
+  assert.equal(T.renameText(store, 'nope', 'x'), null);
+  // 手动改过第一句的标注：改内容时这句原文没变，标注应原样保留
+  const s1 = store.texts[0].sentences[0];
+  const edited = s1.tokens.map((t) => Object.assign({}, t, t.k === 'w' ? { a: 'edited' } : {}));
+  store = T.updateSentence(store, id, s1.id, edited);
+  const raw = T.rawOf(store.texts[0]);
+  assert.equal(raw, sample());
+  const extra = words[4] + stop;
+  const e = T.editText(store, id, { raw: raw + extra, map: pmap, provider: dictProvider, now: '2026-01-03T00:00:00.000Z' });
+  assert.equal(e.ok, true);
+  assert.equal(e.kept, 2);
+  assert.equal(e.added, 1);
+  const t = e.store.texts[0];
+  assert.deepEqual(t.sentences.map((s) => s.id), ['s1', 's2', 's3']);
+  assert.ok(t.sentences[0].tokens.some((x) => x.a === 'edited'), 'manual edits kept');
+  assert.equal(t.title, '新标题');
+  assert.equal(store.texts[0].sentences.length, 2, 'input store not modified');
+  // 删掉第一句：剩下的句子 id 不变
+  const e2 = T.editText(e.store, id, { raw: T.rawOf(e.store.texts[0]).slice(Array.from(t.sentences[0].raw).length), title: '再改', map: pmap, provider: dictProvider });
+  assert.deepEqual(e2.store.texts[0].sentences.map((s) => s.id), ['s2', 's3']);
+  assert.equal(e2.store.texts[0].title, '再改');
+  assert.equal(T.editText(store, id, { raw: '  ', map: pmap, provider: dictProvider }).reason, 'empty');
+  assert.equal(T.editText(store, 'nope', { raw: 'x', map: pmap, provider: dictProvider }).reason, 'missing');
+});

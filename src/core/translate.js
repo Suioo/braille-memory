@@ -227,8 +227,30 @@
 
     /** 某个声调（1–4）的盲方（取自字表，供「错因」比对）。 */
     const toneDots = (tone) => rowCells('tone', map.toneNames[String(tone)]);
+    const symbolCells = (sym) => { const e = bySymbol.get(sym); return e ? e.cells.map((d) => d.slice()) : null; };
+    const charsBySym = new Map();
+    for (const [ch, sym] of Object.entries(map.punctuation || {})) {
+      if (ch === 'note') continue;
+      if (!charsBySym.has(sym)) charsBySym.set(sym, []);
+      charsBySym.get(sym).push(ch);
+    }
+    const punctCatalog = [];
+    const pushPunct = (row, where) => {
+      const chars = charsBySym.get(row.symbol) || [];
+      const spChr = chars.find((c) => map.punctuationSpacing && has(map.punctuationSpacing, c));
+      const sp = spChr ? map.punctuationSpacing[spChr] : null;
+      punctCatalog.push({
+        id: row.id, symbol: row.symbol, where, category: row.category, source: row.source || '',
+        note: row.note || '', baseRow: where === 'main' ? row : null,
+        cells: where === 'main' ? [row.dots.slice()] : row.cells.map((c) => c.slice()),
+        cellsText: where === 'main' ? row.dotsText : row.cellsText,
+        chars, spacing: sp ? { before: !!sp.before, after: !!sp.after } : null,
+      });
+    };
+    for (const r of table) if (r.category === '标点') pushPunct(r, 'main');
+    for (const r of extra) if (r.category === '标点') pushPunct(r, 'extra');
     return {
-      ok: true, translate, word, parse: py.parse, categories: catOf, finalNames, marker, toneDots,
+      ok: true, translate, word, parse: py.parse, categories: catOf, finalNames, marker, toneDots, symbolCells, punctCatalog,
       contractChars: [...contractForms.keys()], ruleIds: rules.rules.map((r) => r.id), rules, map,
     };
   }

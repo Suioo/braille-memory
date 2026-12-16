@@ -7,7 +7,7 @@
  *   --user-data=<dir>                 使用指定数据目录（测试/调试用，避免碰真实存档）
  *   --shot=<页面> --out=<png> [--theme=light|dark] [--size=720x960]   截一张图后退出
  *   --shot-all=<目录> [--sizes=720x960,480x640] [--themes=light,dark] [--pages=a,b]  批量截图后退出
- *   --style=material|glass  截图用的视觉风格
+ *   --style=material|glass|paper|line|pop  截图用的视觉风格
  *   --seed=teal|indigo|green|terracotta  截图用的配色种子（非默认时文件名加后缀）
  *   --e2e=<预设> --user-data=<dir>    冒烟：运行一个截图预设流程（会写存档到 dir）后退出
  *   截图模式一律使用临时数据目录且不写存档。
@@ -227,7 +227,7 @@ ipcMain.handle('boot:get', (e) => {
     version: app.getVersion(),
     contact: shotMode ? null : loadContact(),
     seed: args.seed && Pal.SEEDS[args.seed] ? args.seed : null,
-    style: args.style === 'glass' ? 'glass' : null,
+    style: ['glass', 'paper', 'line', 'pop'].includes(args.style) ? args.style : null,
     fontScale: shotMode && Number(args['font-scale']) > 0 ? Math.min(2, Number(args['font-scale'])) : null,
   };
 });

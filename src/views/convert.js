@@ -75,7 +75,7 @@
     }
 
     function renderT2B() {
-      const area = h('textarea', { class: 'field conv-input', rows: '4', placeholder: STR.convT2BHint, 'aria-label': STR.convT2B, spellcheck: 'false' });
+      const area = h('textarea', { class: 'field conv-input', rows: '3', placeholder: STR.convT2BHint, 'aria-label': STR.convT2B, spellcheck: 'false' });
       area.value = t2bText;
       area.addEventListener('keydown', stop);
       area.addEventListener('input', () => { t2bText = area.value; ctx.convertText = t2bText; });
@@ -108,11 +108,12 @@
         ctx.toast((await ctx.copyText(uni)) ? STR.convCopied : STR.openFail);
       }, { variant: 'text' }) : null;
       const list = h('div', { class: 'conv-list' }, ...(t2bSents || []).map(sentenceCard));
+      // 输入框和按钮放在同一张卡里；结果紧接着排，不留大块空白
       return [
-        area,
-        h('div', { class: 'ta-actions wrap' }, copyBtn, aiBtn, goBtn),
-        status,
-        t2bSents && t2bSents.length ? h('p', { class: 'text-hint', text: STR.convAutoNote }) : null,
+        h('section', { class: 'conv-card' }, area, h('div', { class: 'conv-bar' },
+          h('span', { class: 'conv-note', text: t2bSents && t2bSents.length ? STR.convAutoNote : '' }),
+          h('div', { class: 'conv-btns' }, copyBtn, aiBtn, goBtn))),
+        status.textContent ? status : null,
         list,
       ];
     }
@@ -190,12 +191,10 @@
         W.btn(STR.convBackspace, () => { const a = Array.from(cur()); a.pop(); setText(a.join('')); }, { variant: 'tonal' }),
         W.btn(STR.convClear, () => setText(''), { variant: 'text' }));
       paint();
+      // 键盘一张卡：左边六点、右边操作键；输入框和结果一张卡
       return [
-        h('p', { class: 'text-hint', text: STR.convB2TNote }),
-        h('div', { class: 'conv-pad-row' }, pad, keys),
-        area,
-        status,
-        result,
+        h('section', { class: 'conv-card conv-pad-card' }, h('div', { class: 'conv-pad-row' }, pad, keys), h('p', { class: 'conv-note', text: STR.convB2TNote })),
+        h('section', { class: 'conv-card' }, area, status, result),
       ];
     }
 
@@ -207,7 +206,7 @@
 
     const el = h('div', { class: 'page convert-page' },
       W.topBar(C.backBtn(back), h('h1', { text: STR.convTitle }), null),
-      h('div', { class: 'page-body' }, h('div', { class: 'seg-row' }, modeSeg), h('div', { class: 'seg-row' }, viewSeg), body));
+      h('div', { class: 'page-body' }, h('div', { class: 'seg-row conv-segs' }, modeSeg, viewSeg), body));
     function onKey(e) {
       if (e.key === 'Escape') { if (aiBusy) { aiStop = true; for (const id of aiIds) { try { root.bm.aiCancel(id); } catch (_) { /* 忽略 */ } } } back(); return true; }
       return false;

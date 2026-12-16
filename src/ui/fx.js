@@ -223,9 +223,9 @@
         list.forEach((d, i) => {
           d.style.setProperty('--d', (i * 45) + 'ms');
           d.classList.remove('fx-squash');
-          reflow(d);
-          d.classList.add('fx-squash');
         });
+        reflow(list[0]);
+        for (const d of list) d.classList.add('fx-squash');
         later(() => { for (const d of list) d.classList.remove('fx-squash'); }, 420 + list.length * 45 + 40);
         return true;
       },
@@ -239,7 +239,15 @@
         page.classList.remove('fx-cheer');
         reflow(page);
         page.classList.add('fx-cheer');
-        later(() => page.classList.remove('fx-cheer'), 800);
+        later(() => page.classList.remove('fx-cheer'), 1100);
+        // 凸起的点按点位编号依次荡出涟漪
+        const dots = [...body.querySelectorAll('.cell-card .dot.on')].sort((a, b) => Number(a.dataset.n) - Number(b.dataset.n));
+        if (dots.length) {
+          dots.forEach((d, k) => { d.classList.remove('fx-wave'); d.style.setProperty('--wd', (k * 80) + 'ms'); });
+          reflow(dots[0]);
+          for (const d of dots) d.classList.add('fx-wave');
+          later(() => { for (const d of dots) d.classList.remove('fx-wave'); }, 700 + dots.length * 80);
+        }
         return true;
       },
       /** 只对数字本身：缩放 + 颜色闪一下（360 ms）。 */

@@ -231,7 +231,7 @@ surface `#19120E` · on-surface `#EAE1DD` · primary `#FFB596`
 
 # 玻璃风格对比度（填充 × 最不利背景点）
 
-玻璃填充 = 浅色 surface-container-lowest / 深色 surface-container-high，不透明度 浅 0.48 / 深 0.6，叠在背景上；背景最不利点 = 纯 surface、各色块峰值（色块不透明度 浅 0.42 / 深 0.34）及其叠加处。
+玻璃填充 = 浅色 surface-container-lowest / 深色 surface-container-high，不透明度 浅 0.28 / 深 0.18，叠在背景上；背景最不利点 = 纯 surface、各色块峰值（色块不透明度 浅 0.28 / 深 0.26）及其叠加处。
 模糊只会让背景更平均，不会比峰值更极端，故取峰值为下界。无 backdrop-filter 时填充不透明度 0.94（更不透明，对比度只会更好）。
 凸起点为实心主色（不透明）；选中的分段 / 主按钮 / 容器色块在玻璃风格下仍是实心色，对比度同上面的 Material 表。
 
@@ -239,106 +239,106 @@ surface `#19120E` · on-surface `#EAE1DD` · primary `#FFB596`
 
 | 前景 | 用途 | 最不利背景点 | 合成底色 | 对比度（最小） | 要求 | 结果 |
 |---|---|---|---|---|---|---|
-| on-surface `#161C20` | 正文 | blob-primary | `#C4DCE6` | 12.06:1 | 4.5:1 | 达到 |
-| on-surface-variant `#3B4952` | 次要文字 | blob-primary | `#C4DCE6` | 6.51:1 | 4.5:1 | 达到 |
-| primary `#00668A` | 文字按钮 / 强调文字 | blob-primary | `#C4DCE6` | 4.51:1 | 4.5:1 | 达到 |
-| outline `#6A7983` | 空点细圈 / 控件边 | blob-primary | `#C4DCE6` | 3.15:1 | 3:1 | 达到 |
-| tertiary `#685683` | 漏点虚线圈 | blob-primary | `#C4DCE6` | 4.53:1 | 3:1 | 达到 |
-| error `#B4271F` | 多点外圈 | blob-primary | `#C4DCE6` | 4.53:1 | 3:1 | 达到 |
-| on-surface `#161C20` | 直接放在背景上的文字（标题、分组名） | blob-primary | `#8EBCCE` | 8.38:1 | 4.5:1 | 达到 |
-| on-surface-variant `#3B4952` | 直接放在背景上的文字（标题、分组名） | blob-primary | `#8EBCCE` | 4.53:1 | 4.5:1 | 达到 |
+| on-surface `#161C20` | 正文 | blob-primary | `#C6DEE7` | 12.29:1 | 4.5:1 | 达到 |
+| on-surface-variant `#3B4952` | 次要文字 | blob-primary | `#C6DEE7` | 6.64:1 | 4.5:1 | 达到 |
+| primary `#00668A` | 文字按钮 / 强调文字 | blob-primary | `#C6DEE7` | 4.59:1 | 4.5:1 | 达到 |
+| outline `#6A7983` | 空点细圈 / 控件边 | blob-primary | `#C6DEE7` | 3.21:1 | 3:1 | 达到 |
+| tertiary `#685683` | 漏点虚线圈 | blob-primary | `#C6DEE7` | 4.62:1 | 3:1 | 达到 |
+| error `#B4271F` | 多点外圈 | blob-primary | `#C6DEE7` | 4.62:1 | 3:1 | 达到 |
+| on-surface `#161C20` | 直接放在背景上的文字（标题、分组名） | blob-primary | `#B0D1DE` | 10.66:1 | 4.5:1 | 达到 |
+| on-surface-variant `#3B4952` | 直接放在背景上的文字（标题、分组名） | blob-primary | `#B0D1DE` | 5.76:1 | 4.5:1 | 达到 |
 
 ## 玻璃 · teal · 深色
 
 | 前景 | 用途 | 最不利背景点 | 合成底色 | 对比度（最小） | 要求 | 结果 |
 |---|---|---|---|---|---|---|
-| on-surface `#DCE4E9` | 正文 | blob-secondary | `#313B41` | 8.90:1 | 4.5:1 | 达到 |
-| on-surface-variant `#B9C9D4` | 次要文字 | blob-secondary | `#313B41` | 6.75:1 | 4.5:1 | 达到 |
-| primary `#7DD0FF` | 文字按钮 / 强调文字 | blob-secondary | `#313B41` | 6.73:1 | 4.5:1 | 达到 |
-| outline `#84939D` | 空点细圈 / 控件边 | blob-secondary | `#313B41` | 3.62:1 | 3:1 | 达到 |
-| tertiary `#D3BDF0` | 漏点虚线圈 | blob-secondary | `#313B41` | 6.72:1 | 3:1 | 达到 |
-| error `#FFB4A5` | 多点外圈 | blob-secondary | `#313B41` | 6.73:1 | 3:1 | 达到 |
-| on-surface `#DCE4E9` | 直接放在背景上的文字（标题、分组名） | blob-primary | `#335467` | 6.26:1 | 4.5:1 | 达到 |
-| on-surface-variant `#B9C9D4` | 直接放在背景上的文字（标题、分组名） | blob-primary | `#335467` | 4.75:1 | 4.5:1 | 达到 |
+| on-surface `#DCE4E9` | 正文 | blob-secondary | `#334047` | 8.30:1 | 4.5:1 | 达到 |
+| on-surface-variant `#B9C9D4` | 次要文字 | blob-secondary | `#334047` | 6.29:1 | 4.5:1 | 达到 |
+| primary `#7DD0FF` | 文字按钮 / 强调文字 | blob-secondary | `#334047` | 6.28:1 | 4.5:1 | 达到 |
+| outline `#84939D` | 空点细圈 / 控件边 | blob-secondary | `#334047` | 3.38:1 | 3:1 | 达到 |
+| tertiary `#D3BDF0` | 漏点虚线圈 | blob-secondary | `#334047` | 6.26:1 | 3:1 | 达到 |
+| error `#FFB4A5` | 多点外圈 | blob-secondary | `#334047` | 6.27:1 | 3:1 | 达到 |
+| on-surface `#DCE4E9` | 直接放在背景上的文字（标题、分组名） | blob-secondary | `#36444C` | 7.81:1 | 4.5:1 | 达到 |
+| on-surface-variant `#B9C9D4` | 直接放在背景上的文字（标题、分组名） | blob-secondary | `#36444C` | 5.92:1 | 4.5:1 | 达到 |
 
 ## 玻璃 · indigo · 浅色
 
 | 前景 | 用途 | 最不利背景点 | 合成底色 | 对比度（最小） | 要求 | 结果 |
 |---|---|---|---|---|---|---|
-| on-surface `#1B1B20` | 正文 | blob-tertiary | `#E3D6DD` | 12.19:1 | 4.5:1 | 达到 |
-| on-surface-variant `#464552` | 次要文字 | blob-tertiary | `#E3D6DD` | 6.68:1 | 4.5:1 | 达到 |
-| primary `#4F57A6` | 文字按钮 / 强调文字 | blob-tertiary | `#E3D6DD` | 4.60:1 | 4.5:1 | 达到 |
-| outline `#777683` | 空点细圈 / 控件边 | blob-tertiary | `#E3D6DD` | 3.17:1 | 3:1 | 达到 |
-| tertiary `#874C64` | 漏点虚线圈 | blob-tertiary | `#E3D6DD` | 4.60:1 | 3:1 | 达到 |
-| error `#B4271F` | 多点外圈 | blob-tertiary | `#E3D6DD` | 4.59:1 | 3:1 | 达到 |
-| on-surface `#1B1B20` | 直接放在背景上的文字（标题、分组名） | blob-tertiary | `#C9B0BE` | 8.53:1 | 4.5:1 | 达到 |
-| on-surface-variant `#464552` | 直接放在背景上的文字（标题、分组名） | blob-tertiary | `#C9B0BE` | 4.67:1 | 4.5:1 | 达到 |
+| on-surface `#1B1B20` | 正文 | blob-primary | `#D8DAED` | 12.39:1 | 4.5:1 | 达到 |
+| on-surface-variant `#464552` | 次要文字 | blob-primary | `#D8DAED` | 6.79:1 | 4.5:1 | 达到 |
+| primary `#4F57A6` | 文字按钮 / 强调文字 | blob-primary | `#D8DAED` | 4.67:1 | 4.5:1 | 达到 |
+| outline `#777683` | 空点细圈 / 控件边 | blob-primary | `#D8DAED` | 3.23:1 | 3:1 | 达到 |
+| tertiary `#874C64` | 漏点虚线圈 | blob-primary | `#D8DAED` | 4.67:1 | 3:1 | 达到 |
+| error `#B4271F` | 多点外圈 | blob-primary | `#D8DAED` | 4.67:1 | 3:1 | 达到 |
+| on-surface `#1B1B20` | 直接放在背景上的文字（标题、分组名） | blob-tertiary | `#D9C9D4` | 10.83:1 | 4.5:1 | 达到 |
+| on-surface-variant `#464552` | 直接放在背景上的文字（标题、分组名） | blob-tertiary | `#D9C9D4` | 5.93:1 | 4.5:1 | 达到 |
 
 ## 玻璃 · indigo · 深色
 
 | 前景 | 用途 | 最不利背景点 | 合成底色 | 对比度（最小） | 要求 | 结果 |
 |---|---|---|---|---|---|---|
-| on-surface `#E2E2E9` | 正文 | blob-primary | `#393845` | 8.92:1 | 4.5:1 | 达到 |
-| on-surface-variant `#C6C5D4` | 次要文字 | blob-primary | `#393845` | 6.76:1 | 4.5:1 | 达到 |
-| primary `#C2C1FF` | 文字按钮 / 强调文字 | blob-primary | `#393845` | 6.77:1 | 4.5:1 | 达到 |
-| outline `#908F9D` | 空点细圈 / 控件边 | blob-primary | `#393845` | 3.62:1 | 3:1 | 达到 |
-| tertiary `#F7B4CD` | 漏点虚线圈 | blob-primary | `#393845` | 6.77:1 | 3:1 | 达到 |
-| error `#FFB4A5` | 多点外圈 | blob-primary | `#393845` | 6.75:1 | 3:1 | 达到 |
-| on-surface `#E2E2E9` | 直接放在背景上的文字（标题、分组名） | blob-tertiary | `#614A56` | 6.21:1 | 4.5:1 | 达到 |
-| on-surface-variant `#C6C5D4` | 直接放在背景上的文字（标题、分组名） | blob-tertiary | `#614A56` | 4.71:1 | 4.5:1 | 达到 |
+| on-surface `#E2E2E9` | 正文 | blob-secondary | `#3E3D47` | 8.30:1 | 4.5:1 | 达到 |
+| on-surface-variant `#C6C5D4` | 次要文字 | blob-secondary | `#3E3D47` | 6.28:1 | 4.5:1 | 达到 |
+| primary `#C2C1FF` | 文字按钮 / 强调文字 | blob-secondary | `#3E3D47` | 6.30:1 | 4.5:1 | 达到 |
+| outline `#908F9D` | 空点细圈 / 控件边 | blob-secondary | `#3E3D47` | 3.36:1 | 3:1 | 达到 |
+| tertiary `#F7B4CD` | 漏点虚线圈 | blob-secondary | `#3E3D47` | 6.30:1 | 3:1 | 达到 |
+| error `#FFB4A5` | 多点外圈 | blob-secondary | `#3E3D47` | 6.28:1 | 3:1 | 达到 |
+| on-surface `#E2E2E9` | 直接放在背景上的文字（标题、分组名） | blob-secondary | `#42414C` | 7.79:1 | 4.5:1 | 达到 |
+| on-surface-variant `#C6C5D4` | 直接放在背景上的文字（标题、分组名） | blob-secondary | `#42414C` | 5.90:1 | 4.5:1 | 达到 |
 
 ## 玻璃 · green · 浅色
 
 | 前景 | 用途 | 最不利背景点 | 合成底色 | 对比度（最小） | 要求 | 结果 |
 |---|---|---|---|---|---|---|
-| on-surface `#181D19` | 正文 | blob-tertiary | `#C4DDDD` | 11.99:1 | 4.5:1 | 达到 |
-| on-surface-variant `#3E4A40` | 次要文字 | blob-tertiary | `#C4DDDD` | 6.52:1 | 4.5:1 | 达到 |
-| primary `#2C6A3D` | 文字按钮 / 强调文字 | blob-tertiary | `#C4DDDD` | 4.55:1 | 4.5:1 | 达到 |
-| outline `#6E7A70` | 空点细圈 / 控件边 | blob-tertiary | `#C4DDDD` | 3.15:1 | 3:1 | 达到 |
-| tertiary `#006971` | 漏点虚线圈 | blob-tertiary | `#C4DDDD` | 4.52:1 | 3:1 | 达到 |
-| error `#B4271F` | 多点外圈 | blob-tertiary | `#C4DDDD` | 4.53:1 | 3:1 | 达到 |
-| on-surface `#181D19` | 直接放在背景上的文字（标题、分组名） | blob-tertiary | `#8EBEBE` | 8.35:1 | 4.5:1 | 达到 |
-| on-surface-variant `#3E4A40` | 直接放在背景上的文字（标题、分组名） | blob-tertiary | `#8EBEBE` | 4.54:1 | 4.5:1 | 达到 |
+| on-surface `#181D19` | 正文 | blob-tertiary | `#C6DFDD` | 12.21:1 | 4.5:1 | 达到 |
+| on-surface-variant `#3E4A40` | 次要文字 | blob-tertiary | `#C6DFDD` | 6.64:1 | 4.5:1 | 达到 |
+| primary `#2C6A3D` | 文字按钮 / 强调文字 | blob-tertiary | `#C6DFDD` | 4.64:1 | 4.5:1 | 达到 |
+| outline `#6E7A70` | 空点细圈 / 控件边 | blob-tertiary | `#C6DFDD` | 3.20:1 | 3:1 | 达到 |
+| tertiary `#006971` | 漏点虚线圈 | blob-tertiary | `#C6DFDD` | 4.60:1 | 3:1 | 达到 |
+| error `#B4271F` | 多点外圈 | blob-tertiary | `#C6DFDD` | 4.61:1 | 3:1 | 达到 |
+| on-surface `#181D19` | 直接放在背景上的文字（标题、分组名） | blob-tertiary | `#B0D2D0` | 10.56:1 | 4.5:1 | 达到 |
+| on-surface-variant `#3E4A40` | 直接放在背景上的文字（标题、分组名） | blob-tertiary | `#B0D2D0` | 5.75:1 | 4.5:1 | 达到 |
 
 ## 玻璃 · green · 深色
 
 | 前景 | 用途 | 最不利背景点 | 合成底色 | 对比度（最小） | 要求 | 结果 |
 |---|---|---|---|---|---|---|
-| on-surface `#DDE4DE` | 正文 | blob-secondary | `#333B34` | 8.94:1 | 4.5:1 | 达到 |
-| on-surface-variant `#BCCABE` | 次要文字 | blob-secondary | `#333B34` | 6.79:1 | 4.5:1 | 达到 |
-| primary `#95D5A1` | 文字按钮 / 强调文字 | blob-secondary | `#333B34` | 6.78:1 | 4.5:1 | 达到 |
-| outline `#879489` | 空点细圈 / 控件边 | blob-secondary | `#333B34` | 3.65:1 | 3:1 | 达到 |
-| tertiary `#7AD4DE` | 漏点虚线圈 | blob-secondary | `#333B34` | 6.77:1 | 3:1 | 达到 |
-| error `#FFB4A5` | 多点外圈 | blob-secondary | `#333B34` | 6.79:1 | 3:1 | 达到 |
-| on-surface `#DDE4DE` | 直接放在背景上的文字（标题、分组名） | blob-secondary | `#465448` | 6.19:1 | 4.5:1 | 达到 |
-| on-surface-variant `#BCCABE` | 直接放在背景上的文字（标题、分组名） | blob-secondary | `#465448` | 4.70:1 | 4.5:1 | 达到 |
+| on-surface `#DDE4DE` | 正文 | blob-primary | `#304233` | 8.31:1 | 4.5:1 | 达到 |
+| on-surface-variant `#BCCABE` | 次要文字 | blob-primary | `#304233` | 6.31:1 | 4.5:1 | 达到 |
+| primary `#95D5A1` | 文字按钮 / 强调文字 | blob-primary | `#304233` | 6.30:1 | 4.5:1 | 达到 |
+| outline `#879489` | 空点细圈 / 控件边 | blob-primary | `#304233` | 3.39:1 | 3:1 | 达到 |
+| tertiary `#7AD4DE` | 漏点虚线圈 | blob-primary | `#304233` | 6.30:1 | 3:1 | 达到 |
+| error `#FFB4A5` | 多点外圈 | blob-primary | `#304233` | 6.31:1 | 3:1 | 达到 |
+| on-surface `#DDE4DE` | 直接放在背景上的文字（标题、分组名） | blob-tertiary | `#2B4746` | 7.75:1 | 4.5:1 | 达到 |
+| on-surface-variant `#BCCABE` | 直接放在背景上的文字（标题、分组名） | blob-tertiary | `#2B4746` | 5.89:1 | 4.5:1 | 达到 |
 
 ## 玻璃 · terracotta · 浅色
 
 | 前景 | 用途 | 最不利背景点 | 合成底色 | 对比度（最小） | 要求 | 结果 |
 |---|---|---|---|---|---|---|
-| on-surface `#211A17` | 正文 | blob-primary | `#E8D5CC` | 12.10:1 | 4.5:1 | 达到 |
-| on-surface-variant `#52443D` | 次要文字 | blob-primary | `#E8D5CC` | 6.58:1 | 4.5:1 | 达到 |
-| primary `#974723` | 文字按钮 / 强调文字 | blob-primary | `#E8D5CC` | 4.57:1 | 4.5:1 | 达到 |
-| outline `#84746D` | 空点细圈 / 控件边 | blob-primary | `#E8D5CC` | 3.15:1 | 3:1 | 达到 |
-| tertiary `#5E6232` | 漏点虚线圈 | blob-primary | `#E8D5CC` | 4.53:1 | 3:1 | 达到 |
-| error `#B4271F` | 多点外圈 | blob-primary | `#E8D5CC` | 4.56:1 | 3:1 | 达到 |
-| on-surface `#211A17` | 直接放在背景上的文字（标题、分组名） | blob-primary | `#D3AE9D` | 8.42:1 | 4.5:1 | 达到 |
-| on-surface-variant `#52443D` | 直接放在背景上的文字（标题、分组名） | blob-primary | `#D3AE9D` | 4.58:1 | 4.5:1 | 达到 |
+| on-surface `#211A17` | 正文 | blob-primary | `#EAD6CD` | 12.25:1 | 4.5:1 | 达到 |
+| on-surface-variant `#52443D` | 次要文字 | blob-primary | `#EAD6CD` | 6.66:1 | 4.5:1 | 达到 |
+| primary `#974723` | 文字按钮 / 强调文字 | blob-primary | `#EAD6CD` | 4.63:1 | 4.5:1 | 达到 |
+| outline `#84746D` | 空点细圈 / 控件边 | blob-primary | `#EAD6CD` | 3.19:1 | 3:1 | 达到 |
+| tertiary `#5E6232` | 漏点虚线圈 | blob-primary | `#EAD6CD` | 4.59:1 | 3:1 | 达到 |
+| error `#B4271F` | 多点外圈 | blob-primary | `#EAD6CD` | 4.61:1 | 3:1 | 达到 |
+| on-surface `#211A17` | 直接放在背景上的文字（标题、分组名） | blob-primary | `#E2C6BA` | 10.63:1 | 4.5:1 | 达到 |
+| on-surface-variant `#52443D` | 直接放在背景上的文字（标题、分组名） | blob-primary | `#E2C6BA` | 5.78:1 | 4.5:1 | 达到 |
 
 ## 玻璃 · terracotta · 深色
 
 | 前景 | 用途 | 最不利背景点 | 合成底色 | 对比度（最小） | 要求 | 结果 |
 |---|---|---|---|---|---|---|
-| on-surface `#EAE1DD` | 正文 | blob-secondary | `#423732` | 8.94:1 | 4.5:1 | 达到 |
-| on-surface-variant `#D5C3BB` | 次要文字 | blob-secondary | `#423732` | 6.77:1 | 4.5:1 | 达到 |
-| primary `#FFB596` | 文字按钮 / 强调文字 | blob-secondary | `#423732` | 6.74:1 | 4.5:1 | 达到 |
-| outline `#9E8D86` | 空点细圈 / 控件边 | blob-secondary | `#423732` | 3.62:1 | 3:1 | 达到 |
-| tertiary `#C8CA95` | 漏点虚线圈 | blob-secondary | `#423732` | 6.76:1 | 3:1 | 达到 |
-| error `#FFB4A5` | 多点外圈 | blob-secondary | `#423732` | 6.76:1 | 3:1 | 达到 |
-| on-surface `#EAE1DD` | 直接放在背景上的文字（标题、分组名） | blob-tertiary | `#55513C` | 6.21:1 | 4.5:1 | 达到 |
-| on-surface-variant `#D5C3BB` | 直接放在背景上的文字（标题、分组名） | blob-tertiary | `#55513C` | 4.70:1 | 4.5:1 | 达到 |
+| on-surface `#EAE1DD` | 正文 | blob-secondary | `#483B35` | 8.35:1 | 4.5:1 | 达到 |
+| on-surface-variant `#D5C3BB` | 次要文字 | blob-secondary | `#483B35` | 6.33:1 | 4.5:1 | 达到 |
+| primary `#FFB596` | 文字按钮 / 强调文字 | blob-secondary | `#483B35` | 6.30:1 | 4.5:1 | 达到 |
+| outline `#9E8D86` | 空点细圈 / 控件边 | blob-secondary | `#483B35` | 3.38:1 | 3:1 | 达到 |
+| tertiary `#C8CA95` | 漏点虚线圈 | blob-secondary | `#483B35` | 6.32:1 | 3:1 | 达到 |
+| error `#FFB4A5` | 多点外圈 | blob-secondary | `#483B35` | 6.31:1 | 3:1 | 达到 |
+| on-surface `#EAE1DD` | 直接放在背景上的文字（标题、分组名） | blob-secondary | `#4E3F38` | 7.80:1 | 4.5:1 | 达到 |
+| on-surface-variant `#D5C3BB` | 直接放在背景上的文字（标题、分组名） | blob-secondary | `#4E3F38` | 5.90:1 | 4.5:1 | 达到 |
 
-玻璃风格最低实测对比度：3.15:1（green/light/outline）
+玻璃风格最低实测对比度：3.19:1（terracotta/light/outline）
 
 未达到要求的配对数：0

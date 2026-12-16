@@ -41,9 +41,10 @@
     update();
   }
 
-  /** 视觉风格：'material' | 'glass'（只切换 <html data-style>，DOM 不变）。 */
+  /** 可选的视觉风格（只切换 <html data-style>，DOM 不变；样式在 glass.css / style-*.css）。 */
+  const STYLES = ['material', 'glass', 'paper', 'line', 'pop'];
   function setStyle(name) {
-    styleName = name === 'glass' ? 'glass' : 'material';
+    styleName = STYLES.includes(name) ? name : 'material';
     update();
   }
 
@@ -52,5 +53,5 @@
 
   mq.addEventListener('change', update);
   update();
-  root.BMTheme = { setSeed, setStyle, setMode, update, isDark, swatch };
+  root.BMTheme = { STYLES, setSeed, setStyle, setMode, update, isDark, swatch };
 })(typeof self !== 'undefined' ? self : this);

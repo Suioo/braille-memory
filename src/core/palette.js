@@ -185,7 +185,7 @@
    * 填充 = 浅色 surface-container-lowest / 深色 surface-container-high，不透明度 fillAlpha，叠在模糊后的背景上。
    */
   /** 玻璃参数：填充不透明度（浅色更通透，否则白底上白玻璃看不出质感）、无模糊时的兜底不透明度、背景色块强度。 */
-  const GLASS = { fillAlpha: 0.6, fillAlphaLight: 0.48, fallbackAlpha: 0.94, blobLight: 0.42, blobDark: 0.34 };
+  const GLASS = { fillAlpha: 0.18, fillAlphaLight: 0.28, fallbackAlpha: 0.94, blobLight: 0.28, blobDark: 0.26 }; // 2.14.2：填充更通透，色块相应调淡，对比度仍按 docs/contrast.md 达标
 
   const mix = (top, bottom, a) => {
     const t = hexToRgb(top); const b = hexToRgb(bottom);

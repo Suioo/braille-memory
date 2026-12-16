@@ -39,7 +39,7 @@ html[data-style="glass"] .screen {
 }
 
 /* 玻璃表面：半透明着色填充 + 1px 亮边 + 内部高光 */
-html[data-style="glass"] :is(.cell-card, .face, .list, .stats-card, .hero-card, .entry-card, .summary-card, .weak-card, .lesson-tile, .option, .nav-bar, .q-page .footer):not(:disabled):not(.dim) {
+html[data-style="glass"] :is(.cell-card, .face, .list, .stats-card, .hero-card, .entry-card, .summary-card, .weak-card, .lesson-tile, .option, .nav-bar, .q-page .footer, .rule-card, .sym-tile):not(:disabled):not(.dim) {
   background: var(--g-fill);
   box-shadow: var(--g-glass);
 }
@@ -53,16 +53,14 @@ html[data-style="glass"] :is(.face, .option, .cell-card):not(.dim):not(:disabled
   html[data-style="glass"] :is(.stats-card, .hero-card, .nav-bar, .q-page .footer) {
     -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur);
   }
-  /* 换页动画期间（约 0.4 s）整页在平移 / 淡入，背后内容每帧都变：暂停所有模糊，动画结束（app.js 摘掉 anim-* 类）再恢复 */
-  html[data-style="glass"] .screen[class*="anim-"] :is(.stats-card, .hero-card, .nav-bar, .q-page .footer, .text-add, .text-stats, .invite-card) {
-    -webkit-backdrop-filter: none; backdrop-filter: none;
-  }
+  /* 2.14.1：不再在换页动画期间暂停模糊——暂停会让底栏等先变透明再变模糊，切换标签时一闪一闪 */
 }
 /* 着色玻璃：容器色为主、近乎不透明，文字对比度同 Material */
 html[data-style="glass"] .hero-card { background: color-mix(in srgb, var(--primary-container) var(--g-tint), transparent); }
 html[data-style="glass"] .stats-card { background: color-mix(in srgb, var(--secondary-container) var(--g-tint), transparent); }
 html[data-style="glass"] .summary-card.passed,
 html[data-style="glass"] .lesson-tile.current,
+html[data-style="glass"] .sym-tile.current,
 html[data-style="glass"] .option.right { background: color-mix(in srgb, var(--primary-container) var(--g-tint), transparent); }
 html[data-style="glass"] .option.wrong { background: color-mix(in srgb, var(--error-container) var(--g-tint), transparent); }
 html[data-style="glass"] :is(.lesson-tile, .entry-card):disabled,
@@ -75,6 +73,7 @@ html[data-style="glass"] .lesson-tile, html[data-style="glass"] .lesson-tile.cur
 html[data-style="glass"] .option:active:not(:disabled), html[data-style="glass"] .entry-card:active:not(:disabled),
 html[data-style="glass"] .lesson-tile:active:not(:disabled) { border-radius: inherit; transform: scale(0.96); }
 html[data-style="glass"] .q-page .footer { border-radius: 999px; }
+html[data-style="glass"] .q-page .footer.word-actions { border-radius: 26px; }
 
 /* 按钮：胶囊、轻微高光；按下是弹簧缩放而不是变形 */
 html[data-style="glass"] .btn { border-radius: 999px; }
@@ -127,7 +126,6 @@ html[data-style="glass"] .nav-label { font-size: 12px; }
 
 /* 盲文点：凸起 = 实心主色（不透明）；空 = 清晰细圈；揭晓形状（对勾 / 虚线圈+加号 / 叉）不变。点本身不做模糊 */
 html[data-style="glass"] .dot.on:not(.extra) .ring rect { fill: var(--primary); stroke: var(--primary); fill-opacity: 1; }
-html[data-style="glass"] .dot.on:not(.extra) { filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--primary) 35%, transparent)); }
 
 html[data-style="glass"] .segmented .seg { transition: transform var(--t-morph) var(--spring-fast), background var(--t-state) var(--effects), color var(--slide-color), box-shadow var(--t-state) var(--effects); }
 html[data-style="glass"] .nav-bar .nav-ind { transition: transform var(--t-morph) var(--spring-fast), color var(--slide-color); }
@@ -212,3 +210,229 @@ html[data-style="glass"]:not([data-mode="dark"]) :is(.welcome-feature, .welcome-
 html[data-style="glass"] .ts-card { background: var(--g-fill); box-shadow: var(--g-glass); border-radius: 28px; }
 html[data-style="glass"]:not([data-mode="dark"]) .ts-card { background-image: var(--g-sheen); }
 html[data-style="glass"] .sheet-link { border-radius: 999px; background: color-mix(in srgb, var(--tertiary-container, var(--secondary-container)) var(--g-tint), transparent); box-shadow: var(--g-glass); }
+
+/* ======================================================================
+   2.14 液态玻璃：更通透、更有质感（性能暂不作为约束，模糊回到所有玻璃面）
+   - 背景：四团柔和色块缓慢漂移（约 40 s 一个来回），玻璃后面有颜色在流动，才显得「透」；
+     色块强度与 2.13 相同（--g-blob），对比度表仍然成立；截图模式（data-shot）不动。
+   - 玻璃面：模糊更大、饱和度更高，让背后的颜色透上来；边缘是一圈「液体边」——
+     顶部亮边 + 左侧高光 + 底部一层主色的反光，外加一道极细的外描边，不靠加厚填充来显形。
+   - 凸起的点：像一颗玻璃珠（左上高光、底部收光），不加发光、不加渐变底色，避免油腻。
+   - 选中指示块（分段 / 芯片 / 底栏）：带高光与内阴影的「液体胶囊」，移动时由 JS 的弹簧自然拉伸。
+   ====================================================================== */
+html[data-style="glass"] {
+  --g-blur: blur(26px) saturate(180%) brightness(1.05);
+  --lg-rim:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 1px 0 0 rgba(255, 255, 255, 0.35),
+    inset -1px 0 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.22);
+  --lg-out: 0 0 0 0.5px rgba(20, 40, 70, 0.14), 0 14px 30px -16px rgba(20, 40, 80, 0.22);
+  --g-glass: var(--lg-rim), var(--lg-out);
+  --lg-sheen: none;
+}
+html[data-style="glass"][data-mode="dark"] {
+  --g-blur: blur(26px) saturate(170%) brightness(1.02);
+  --lg-rim:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 1px 0 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+  --lg-out: 0 0 0 0.5px rgba(255, 255, 255, 0.10), 0 14px 30px -16px rgba(0, 0, 0, 0.55);
+  --lg-sheen: none;
+}
+
+/* 背景：底色 + 一层会漂移的色块（在内容后面，isolation 让伪元素留在 .screen 之内） */
+/* 色块放在常驻的 #app 上（换页时 .screen 会重建，放在它上面会让流动每次跳回起点） */
+html[data-style="glass"] body { background: var(--surface); }
+html[data-style="glass"] #app { position: relative; isolation: isolate; }
+html[data-style="glass"] .screen, html[data-style="glass"] .screen.with-nav { background: transparent; }
+html[data-style="glass"] #app::before {
+  content: ""; position: fixed; inset: -18%; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(circle 46vmax at 82% 8%, color-mix(in srgb, var(--primary) var(--g-blob-a), transparent) 0 40%, transparent 72%),
+    radial-gradient(circle 40vmax at 8% 38%, color-mix(in srgb, var(--tertiary) var(--g-blob-a), transparent) 0 38%, transparent 70%),
+    radial-gradient(circle 50vmax at 88% 92%, color-mix(in srgb, var(--secondary) var(--g-blob-a), transparent) 0 40%, transparent 72%),
+    radial-gradient(circle 30vmax at 30% 82%, color-mix(in srgb, var(--primary) calc(var(--g-blob-a) * 0.7), transparent) 0 36%, transparent 70%);
+  animation: lg-drift 40s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes lg-drift {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  50% { transform: translate3d(-4%, 3%, 0) rotate(8deg) scale(1.06); }
+  100% { transform: translate3d(3%, -2%, 0) rotate(-6deg) scale(1.02); }
+}
+html[data-shot] #app::before { animation: none; }
+@media (prefers-reduced-motion: reduce) { html[data-style="glass"] #app::before { animation: none; } }
+
+/* 玻璃面：液体边 + 斜向光泽；模糊回到所有玻璃面（翻卡的面在 3D 里，仍不加模糊） */
+html[data-style="glass"] :is(.cell-card, .list, .stats-card, .hero-card, .entry-card, .summary-card, .weak-card, .lesson-tile, .option, .nav-bar, .q-page .footer, .text-item, .text-add, .text-stats, .sent, .invite-card, .rule-box, .conv-sent, .conv-pad, .ts-card, .welcome-feature, .rule-card, .sym-tile):not(:disabled):not(.dim) {
+  box-shadow: var(--g-glass);
+  background-image: var(--lg-sheen);
+}
+html[data-style="glass"] .face { box-shadow: var(--g-glass); background-image: none; }
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  html[data-style="glass"] :is(.cell-card, .list, .entry-card, .summary-card, .weak-card, .lesson-tile, .option, .text-item, .rule-box, .conv-sent, .conv-pad, .ts-card, .welcome-feature, .rule-card, .sym-tile):not(:disabled):not(.dim) {
+    -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur);
+  }
+}
+html[data-style="glass"] .q-page .footer:empty { box-shadow: none; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* 凸起的点：实心主色，不加高光、投影（2.14.1 去掉了玻璃珠效果，显得更干净） */
+html[data-style="glass"] .mini-cell i.r { background: color-mix(in srgb, var(--on-surface) 80%, transparent); }
+
+/* 主按钮：实心胶囊，只留顶部一道细亮边 */
+html[data-style="glass"] .btn.filled { background-image: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+html[data-style="glass"] .btn.tonal, html[data-style="glass"] .icon-btn.tonal, html[data-style="glass"] .icon-btn.outlined, html[data-style="glass"] .btn.outlined {
+  background-color: color-mix(in srgb, var(--g-base) 36%, transparent); box-shadow: var(--lg-rim), 0 0 0 0.5px rgba(20, 40, 70, 0.12);
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  html[data-style="glass"] :is(.btn.tonal, .btn.outlined, .icon-btn.tonal, .icon-btn.outlined, .segmented, .chip:not(.selected)) { -webkit-backdrop-filter: blur(16px) saturate(200%); backdrop-filter: blur(16px) saturate(200%); }
+}
+
+/* 选中指示块：只留顶部细亮边和一层很淡的投影 */
+html[data-style="glass"] :is(.seg-ind, .nav-pill) { background-image: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 2px 8px -3px rgba(0, 0, 0, 0.18); }
+html[data-style="glass"] .chip-ind { background-image: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+html[data-style="glass"][data-mode="dark"] :is(.seg-ind, .nav-pill) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 8px -3px rgba(0, 0, 0, 0.4); }
+
+/* ---------- 2.14 手感：果冻按压 ----------
+   按下时快速（110 ms）压扁一点（横向略宽、纵向变矮），松开用带回弹的弹簧（--spring-fast，约 0.42 s）弹回，
+   像按在一块有弹性的玻璃上；只改 transform，不触发重排。 */
+html[data-style="glass"] :is(.btn, .option, .entry-card, .lesson-tile, .style-tile, .swatch) {
+  transition: transform 420ms var(--spring-fast), background-color var(--t-state) var(--effects), color var(--t-state) var(--effects), box-shadow var(--t-state) var(--effects);
+}
+html[data-style="glass"] :is(.btn, .option, .entry-card, .lesson-tile, .style-tile):active:not(:disabled) {
+  transform: scale(1.025, 0.93); transition-duration: 110ms; transition-timing-function: cubic-bezier(0.3, 0, 0.6, 1);
+}
+html[data-style="glass"] .icon-btn:active:not(:disabled), html[data-style="glass"] .swatch:active { transform: scale(0.9); transition-duration: 110ms; }
+/* 换页：除了平移淡入，再从 98.5% 轻轻放大到位，层次更自然 */
+html[data-style="glass"] .anim-fwd > .page { animation-name: lg-page-fwd; }
+html[data-style="glass"] .anim-back > .page { animation-name: lg-page-back; }
+@keyframes lg-page-fwd { from { transform: translateX(26px) scale(0.985); } to { transform: none; } }
+@keyframes lg-page-back { from { transform: translateX(-26px) scale(0.985); } to { transform: none; } }
+
+/* 2.14.1：去掉 2.10.1 加在浅色玻璃上的斜向白色光泽（显得发白、发腻） */
+html[data-style="glass"]:not([data-mode="dark"]) { --g-sheen: none; }
+html[data-style="glass"] :is(.face, .option, .cell-card):not(.dim):not(:disabled) { background-image: none; }
+
+/* ---------- 2.14.2 盲文点也是玻璃 ----------
+   未凸起：一枚很薄的磨砂玻璃片（极淡的填充 + 顶部亮边）；凸起：带色的玻璃（主色略透、顶部一道细亮边、底部轻轻收暗）。
+   只用细线和轻微明暗，不加高光斑和发光。 */
+html[data-style="glass"] .dot:not(.extra):not(.missed) .ring rect { fill: color-mix(in srgb, var(--g-base) 30%, transparent); stroke: color-mix(in srgb, var(--outline) 80%, transparent); stroke-width: 2.5; }
+html[data-style="glass"] .dot.on:not(.extra) .ring rect { fill: color-mix(in srgb, var(--primary) 88%, transparent); stroke: color-mix(in srgb, var(--primary) 70%, white); stroke-width: 1.5; }
+html[data-style="glass"] .dot::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; z-index: 1;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.55), inset 0 -2px 5px rgba(0, 0, 0, 0.06);
+}
+html[data-style="glass"] .dot.on:not(.extra)::after { box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.5), inset 0 -3px 6px rgba(0, 0, 0, 0.14); background: none; }
+html[data-style="glass"][data-mode="dark"] .dot::after { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -2px 5px rgba(0, 0, 0, 0.2); }
+html[data-style="glass"] .dot.missed::after, html[data-style="glass"] .dot.extra::after { content: none; }
+html[data-style="glass"] :is(.dot .num, .dot .badge) { z-index: 2; }
+
+/* ---------- 2.14.2 转场不再让玻璃「先透明再模糊」 ----------
+   给祖先元素设 opacity < 1（淡入淡出）或 filter，会让里面所有 backdrop-filter 暂时失效（只能看到组内内容），
+   动画一结束模糊才突然出现。所以玻璃风格下：整页 / 题目区只做平移缩放；「淡入」改由一层盖在上面、逐渐变透明的底色完成，
+   需要淡入淡出的只设在玻璃面自己身上（自身的 opacity 不影响自己的模糊）。 */
+html[data-style="glass"] .anim-tab > .page { animation-name: lg-page-fwd; }
+html[data-style="glass"] .screen > .page.page-leaving { display: none; }
+/* 2.14.3：去掉换页时那层渐隐的底色（深色下像黑屏闪一下）；玻璃风格的换页只做平移缩放，旧页直接移除 */
+/* 换题：题目区只平移；淡入淡出落在各个子项（点阵卡、选项）自己身上 */
+html[data-style="glass"] .q-body.q-enter { animation-name: lg-q-in; }
+html[data-style="glass"] .q-body.q-enter-back { animation-name: lg-q-in-back; }
+@keyframes lg-q-in { from { transform: translateX(30px); } to { transform: none; } }
+@keyframes lg-q-in-back { from { transform: translateX(-30px); } to { transform: none; } }
+/* 只作用在答题区（.q-body）：学习卡（.card）里有 3D 翻转，给它的子元素加透明度动画会让 preserve-3d 失效、翻过去看不到背面 */
+html[data-style="glass"] .q-body:is(.q-enter, .q-enter-back) > :not(.options):not(.card), html[data-style="glass"] .q-body:is(.q-enter, .q-enter-back) > .options > * { animation: fade var(--t-q) var(--std-decel) both; }
+html[data-style="glass"] .q-leave > * { animation: lg-q-out 160ms cubic-bezier(0.4, 0, 1, 1) both; }
+@keyframes lg-q-out { to { transform: translateX(-18px); } }
+html[data-style="glass"] .q-leave .q-body > :not(.options), html[data-style="glass"] .q-leave .q-body > .options > *, html[data-style="glass"] .q-leave > :not(.q-body) { animation: lg-fade-out 160ms cubic-bezier(0.4, 0, 1, 1) both; }
+@keyframes lg-fade-out { to { opacity: 0; } }
+html[data-style="glass"] :is(.td-head, .conv-card) { background: var(--g-fill); box-shadow: var(--g-glass); border-radius: 28px; -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur); }
+html[data-style="glass"] .conv-card .conv-pad { box-shadow: none; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-style="glass"] .text-new { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+
+/* ---------- 2.14.5 选中指示块改成「水滴」：近乎透明的液态玻璃 ----------
+   底栏、分段、类别芯片的选中块不再是一块实心色，而是一层很薄的透明玻璃：轻微提亮 + 放大背后颜色的饱和度，
+   一圈亮边勾出形状；选中项的文字 / 图标改成主色来区分（主色在玻璃面上的对比度见 docs/contrast.md）。 */
+html[data-style="glass"] .slide-ind, html[data-style="glass"] :is(.nav-pill, .seg-ind, .chip-ind) {
+  background: color-mix(in srgb, white 18%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(255, 255, 255, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.45), 0 6px 16px -8px rgba(20, 30, 60, 0.35);
+}
+html[data-style="glass"][data-mode="dark"] .slide-ind, html[data-style="glass"][data-mode="dark"] :is(.nav-pill, .seg-ind, .chip-ind) {
+  background: color-mix(in srgb, white 9%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 0 rgba(255, 255, 255, 0.1), inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 6px 16px -8px rgba(0, 0, 0, 0.6);
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  html[data-style="glass"] :is(.nav-pill, .seg-ind, .chip-ind) { -webkit-backdrop-filter: blur(3px) saturate(220%) brightness(1.08); backdrop-filter: blur(3px) saturate(220%) brightness(1.08); }
+}
+html[data-style="glass"] :is(.nav-item.active, .nav-item.active .nav-ind) { color: var(--primary); }
+html[data-style="glass"] .seg.selected { color: var(--primary); }
+html[data-style="glass"] .chip-row .chip.filter.selected, html[data-style="glass"] .chip-row.dragging .chip.filter.slide-over { color: var(--primary); }
+html[data-style="glass"] .chip-row .chip.filter.selected .n { color: inherit; }
+
+/* ---------- 2.14.5 底部标签切换：像翻页一样整页滑动 ----------
+   旧页整页滑出、新页从另一侧整页滑入，同时进行；只用 transform（不改透明度，玻璃模糊全程有效），
+   背景色块在常驻层上不动，像在玻璃后面换了一张内容。 */
+html[data-style="glass"] .screen { overflow: hidden; }
+html[data-style="glass"] .screen > .page.page-leaving { display: flex; }
+html[data-style="glass"] .screen > .page.page-leaving.leave-l { animation: lg-out-l 420ms cubic-bezier(0.3, 0, 0, 1) both; }
+html[data-style="glass"] .screen > .page.page-leaving.leave-r { animation: lg-out-r 420ms cubic-bezier(0.3, 0, 0, 1) both; }
+html[data-style="glass"] .anim-tab-r > .page:not(.page-leaving) { animation: lg-in-r 420ms cubic-bezier(0.3, 0, 0, 1) both; }
+html[data-style="glass"] .anim-tab-l > .page:not(.page-leaving) { animation: lg-in-l 420ms cubic-bezier(0.3, 0, 0, 1) both; }
+@keyframes lg-out-l { to { transform: translateX(-100%); } }
+@keyframes lg-out-r { to { transform: translateX(100%); } }
+@keyframes lg-in-r { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes lg-in-l { from { transform: translateX(-100%); } to { transform: none; } }
+/* 底栏选中块移动时的手感：按下标签时图标轻轻压下，松开弹回 */
+html[data-style="glass"] .nav-item .nav-ind { transition: transform 380ms var(--spring-fast), color var(--slide-color); }
+html[data-style="glass"] .nav-item:active .nav-ind { transform: scale(0.88); transition-duration: 100ms; }
+
+/* 只截取页面；底栏与漂移背景继续实时显示。截图保留模糊后的像素，
+   动画只合成两张纹理，不移动两页仍在实时采样的玻璃面。 */
+html[data-style="glass"][data-tab-slide] { view-transition-name: none; }
+html[data-style="glass"][data-tab-slide] .screen.with-nav > .page:not(.page-leaving) { view-transition-name: bm-tab; }
+html[data-style="glass"]::view-transition { pointer-events: none; }
+html[data-style="glass"]::view-transition-group(bm-tab) {
+  animation-duration: 360ms;
+  /* 截图层在顶层绘制；给常驻悬浮底栏留出位置，避免滑动内容盖住它。 */
+  clip-path: none;
+}
+html[data-style="glass"]::view-transition-old(bm-tab),
+html[data-style="glass"]::view-transition-new(bm-tab) {
+  animation: none; mix-blend-mode: normal;
+  height: 100%; object-fit: fill;
+}
+html[data-style="glass"][data-tab-slide="r"]::view-transition-old(bm-tab) { animation: lg-out-l 360ms cubic-bezier(0.3, 0, 0, 1) both; }
+html[data-style="glass"][data-tab-slide="r"]::view-transition-new(bm-tab) { animation: lg-in-r 360ms cubic-bezier(0.3, 0, 0, 1) both; }
+html[data-style="glass"][data-tab-slide="l"]::view-transition-old(bm-tab) { animation: lg-out-r 360ms cubic-bezier(0.3, 0, 0, 1) both; }
+html[data-style="glass"][data-tab-slide="l"]::view-transition-new(bm-tab) { animation: lg-in-l 360ms cubic-bezier(0.3, 0, 0, 1) both; }
+
+/* 页面与底栏分区，截图无需裁掉底部一条，底栏也不随页面染色。 */
+html[data-style="glass"] .screen.with-nav > .page { margin-bottom: calc(88px + var(--sa-bottom)); }
+html[data-style="glass"] .screen.with-nav > .page.page-leaving { bottom: calc(88px + var(--sa-bottom)); margin-bottom: 0; }
+html[data-style="glass"] .screen.with-nav .page-body { padding-bottom: 20px; }
+html[data-style="glass"] .nav-bar {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--surface) 90%, var(--primary)), var(--surface));
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+html[data-platform="android"][data-style="glass"] #app::before { animation: none; will-change: auto; }
+/* 固定柔和背景下，以半透明填充和亮边保留玻璃层次，避免移动时逐控件模糊（含底栏水滴与提示条）。 */
+html[data-platform="android"][data-style="glass"] :is(.page *, .nav-pill, .toast) {
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+html[data-platform="android"][data-style="glass"] .screen > .page.page-leaving { display: none; }
+html[data-platform="android"][data-style="glass"] .anim-tab-r > .page:not(.page-leaving) { animation: lg-mobile-r 220ms ease-out both; }
+html[data-platform="android"][data-style="glass"] .anim-tab-l > .page:not(.page-leaving) { animation: lg-mobile-l 220ms ease-out both; }
+@keyframes lg-mobile-r { from { transform: translateX(20px); } to { transform: none; } }
+@keyframes lg-mobile-l { from { transform: translateX(-20px); } to { transform: none; } }
+/* 玻璃风格切换面板只做平移，不设父级透明度，保证内层 backdrop-filter 全程不闪烁 */
+html[data-style="glass"] .pane-in-r { animation: lg-pane-r 220ms cubic-bezier(0.2, 0, 0, 1) both; }
+html[data-style="glass"] .pane-in-l { animation: lg-pane-l 220ms cubic-bezier(0.2, 0, 0, 1) both; }
+@keyframes lg-pane-r { from { transform: translateX(18px); } to { transform: none; } }
+@keyframes lg-pane-l { from { transform: translateX(-18px); } to { transform: none; } }
+html[data-style="glass"] :is(.form-tile, .contrast-row, .rc-ex-row, .rc-tone-bar, .zi-item, .rc-more) {
+  background: color-mix(in srgb, var(--g-base) 50%, transparent);
+  box-shadow: inset 0 0 0 1px var(--g-edge);
+}
+html[data-style="glass"] .contrast-row.keep {
+  background: color-mix(in srgb, var(--primary-container) var(--g-tint), transparent);
+}

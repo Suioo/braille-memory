@@ -1,0 +1,87 @@
+/* 「线描」风格（<html data-style="line">）：只用细线和留白——卡片没有底色和投影，只有一圈线；
+   主色只出现在选中、凸起的点和主按钮上。安静、干净，适合长时间看。在 styles.css 之后加载，只做样式覆盖。 */
+html[data-style="line"] {
+  --ln-w: 1.5px;
+  --ln: color-mix(in srgb, var(--on-surface) 22%, transparent);
+  --ln-strong: color-mix(in srgb, var(--on-surface) 45%, transparent);
+  --ln-r: 22px;
+}
+
+html[data-style="line"] .screen { background: var(--surface); }
+
+/* 卡片：透明 + 一圈细线 */
+html[data-style="line"] :is(.cell-card, .face, .list, .stats-card, .hero-card, .entry-card, .summary-card, .weak-card, .lesson-tile, .option, .text-add, .text-stats, .invite-card, .ts-card, .conv-sent, .welcome-feature, .td-head, .conv-card, .text-item, .rule-card, .sym-tile) {
+  background: transparent; color: var(--on-surface);
+  box-shadow: inset 0 0 0 var(--ln-w) var(--ln);
+  border-radius: var(--ln-r);
+}
+/* 翻卡两面需要不透明底（否则背面透出来） */
+html[data-style="line"] .face { background: var(--surface); }
+html[data-style="line"] .face.back { background: var(--surface); box-shadow: inset 0 0 0 var(--ln-w) var(--ln-strong); }
+html[data-style="line"] .hero-card { box-shadow: inset 0 0 0 var(--ln-w) var(--primary); }
+html[data-style="line"] .hero-count { font-weight: 400; color: var(--primary); }
+html[data-style="line"] .stats-card .stat .k { color: var(--on-surface-variant); }
+html[data-style="line"] .stats-card .stat + .stat { box-shadow: inset 1px 0 0 var(--ln); }
+html[data-style="line"] .entry-ico { background: transparent; color: var(--primary); box-shadow: inset 0 0 0 var(--ln-w) var(--ln); }
+html[data-style="line"] .option.right, html[data-style="line"] .summary-card.passed, html[data-style="line"] .lesson-tile.current, html[data-style="line"] .sym-tile.current {
+  background: transparent; color: var(--primary); box-shadow: inset 0 0 0 2.5px var(--primary);
+}
+html[data-style="line"] .option.right .key, html[data-style="line"] .lesson-tile.current .stars i { color: var(--primary); }
+html[data-style="line"] .summary-card.passed .stat .k { color: var(--on-surface-variant); }
+html[data-style="line"] .option.wrong { background: transparent; color: var(--error); box-shadow: inset 0 0 0 2.5px var(--error); }
+html[data-style="line"] :is(.lesson-tile, .entry-card):disabled, html[data-style="line"] .option.dim { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--on-surface) 12%, transparent); }
+
+/* 大标题用常规字重，更轻 */
+html[data-style="line"] .top-bar h1 { font-weight: 400; letter-spacing: 0.02em; }
+
+/* 盲文点：未凸起 = 细圈；凸起 = 主色实心 + 外面一道同心细圈 */
+html[data-style="line"] .dot .ring rect { stroke: var(--ln-strong); stroke-width: 2; }
+html[data-style="line"] .dot.on .ring rect { fill: var(--primary); stroke: var(--primary); }
+html[data-style="line"] .dot.on { box-shadow: 0 0 0 5px var(--surface), 0 0 0 6.5px var(--primary); }
+html[data-style="line"] .dot.extra, html[data-style="line"] .dot.missed { box-shadow: none; }
+html[data-style="line"] .mini-cell { background: transparent; box-shadow: inset 0 0 0 1px var(--ln); }
+html[data-style="line"] .mini-cell i { box-shadow: inset 0 0 0 1.5px var(--ln-strong); }
+html[data-style="line"] .mini-cell i.r { background: var(--primary); box-shadow: none; }
+html[data-style="line"] .mini-cell.xs { box-shadow: none; }
+
+/* 按钮：主按钮实心胶囊，其余只有线 */
+html[data-style="line"] .btn { border-radius: 999px; }
+html[data-style="line"] .btn.filled { box-shadow: none; }
+html[data-style="line"] .btn.tonal { background: transparent; color: var(--primary); box-shadow: inset 0 0 0 var(--ln-w) var(--primary); }
+html[data-style="line"] .btn.outlined { box-shadow: inset 0 0 0 var(--ln-w) var(--ln-strong); }
+html[data-style="line"] .btn:active:not(:disabled) { transform: scale(0.97); }
+html[data-style="line"] .icon-btn { border-radius: 50%; }
+html[data-style="line"] .icon-btn.outlined, html[data-style="line"] .icon-btn.tonal { background: transparent; box-shadow: inset 0 0 0 var(--ln-w) var(--ln); }
+
+/* 芯片 / 分段：线框，选中项是一道主色线框（不是色块） */
+html[data-style="line"] .chip { border-radius: 999px; box-shadow: inset 0 0 0 var(--ln-w) var(--ln); }
+html[data-style="line"] .chip-ind { --ind-r: 999px; background: transparent; box-shadow: inset 0 0 0 2px var(--primary); }
+html[data-style="line"] .chip.selected { color: var(--primary); }
+html[data-style="line"] .segmented { box-shadow: inset 0 0 0 var(--ln-w) var(--ln); }
+html[data-style="line"] .seg + .seg { box-shadow: none; }
+html[data-style="line"] .seg-ind { background: transparent; box-shadow: inset 0 0 0 2px var(--primary); }
+html[data-style="line"] .seg.selected { background: transparent; color: var(--primary); }
+
+/* 底栏：透明，顶部一条线；选中项是主色线框 */
+html[data-style="line"] .nav-bar { background: var(--surface); box-shadow: inset 0 1px 0 var(--ln); }
+html[data-style="line"] .nav-pill { background: transparent; box-shadow: inset 0 0 0 2px var(--primary); }
+html[data-style="line"] .nav-item.active, html[data-style="line"] .nav-item.active .nav-ind { color: var(--primary); }
+html[data-style="line"] .q-page .footer { background: var(--surface); box-shadow: inset 0 0 0 var(--ln-w) var(--ln); }
+html[data-style="line"] .q-page .footer:empty { background: none; box-shadow: none; }
+html[data-style="line"] .progress { background: var(--ln); height: 2px; }
+html[data-style="line"] .list-item + .list-item { box-shadow: inset 0 1px 0 var(--ln); }
+html[data-style="line"] .field { background: transparent; box-shadow: inset 0 0 0 var(--ln-w) var(--ln-strong); }
+/* 答错揭晓：多点的那一点仍按错误样式显示（不被「凸起」的主色盖住） */
+html[data-style="line"] .dot.extra .ring rect { fill: var(--error-container); stroke: var(--error); stroke-width: 7; }
+
+/* ---------- 动效：线描的性格——干脆、不回弹；答对时卡片的线描一圈主色 ---------- */
+html[data-style="line"] :is(.anim-fwd, .anim-tab-r) > .page:not(.page-leaving) { animation: ln-in 240ms cubic-bezier(0.2, 0, 0, 1) both; }
+html[data-style="line"] :is(.anim-back, .anim-tab-l) > .page:not(.page-leaving) { animation: ln-in-back 240ms cubic-bezier(0.2, 0, 0, 1) both; }
+@keyframes ln-in { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+@keyframes ln-in-back { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
+html[data-style="line"] :is(.btn, .option, .entry-card, .lesson-tile, .chip, .style-tile) { transition: transform 160ms cubic-bezier(0.2, 0, 0, 1), box-shadow 200ms var(--effects), color 200ms var(--effects), background-color 200ms var(--effects); }
+html[data-style="line"] :is(.option, .entry-card, .lesson-tile, .style-tile):active:not(:disabled) { transform: scale(0.98); }
+html[data-style="line"] .fx-cheer .cell-card.input-cell { animation: ln-trace 700ms cubic-bezier(0.2, 0, 0, 1); }
+@keyframes ln-trace { 0% { box-shadow: inset 0 0 0 var(--ln-w) var(--ln); } 30% { box-shadow: inset 0 0 0 2.5px var(--primary); } 100% { box-shadow: inset 0 0 0 var(--ln-w) var(--ln); } }
+html[data-style="line"] .fx-cheer .cell-card.input-cell::after { content: none; }
+html[data-style="line"] .dot.fx-wave::before { box-shadow: 0 0 0 1.5px var(--primary); }

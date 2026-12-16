@@ -16,8 +16,11 @@
   Views.extround = function (ctx, params) {
     const S = ctx.settings;
     const mode = params.mode;
+    const useUnified = !!params.symbolScope || !ctx.ext;
+    const scopeRows = useUnified ? C.symbolScopeRows(ctx, params.symbolScope || ctx.symbolScope) : C.extScopeRows(ctx);
+    const extModel = useUnified ? (C.unifiedSymbols(ctx).extModel) : ctx.ext;
     const round = new root.BMExtRound.ExtRound({
-      mode, rows: C.extScopeRows(ctx), ext: ctx.ext, progress: ctx.progress, cfg: ctx.cfg,
+      mode, rows: scopeRows, ext: extModel, progress: ctx.progress, cfg: ctx.cfg,
       length: S.roundLength, qtype: S.qtype, rng: ctx.rng,
     });
     const sw = new root.BMTimer.Stopwatch(() => performance.now());
@@ -172,17 +175,19 @@
       updateHead();
       renderFooter();
     }
+    let leaving = false;
     function cont() {
-      if (phase === 'ask') return;
+      if (phase === 'ask' || leaving) return;
       ctx.clearLater();
-      ask(null, true);
+      leaving = true;
+      C.leaveThen(ctx, body.parentElement, () => { leaving = false; ask(null, true); });
     }
     function showStreak() {
       streakEl.hidden = streak < 2;
       streakEl.textContent = STR.streak + ' ' + streak;
       streakEl.setAttribute('aria-label', STR.a11yStreak(streak));
     }
-    function finish() { ctx.go('result', { summary: round.summary(), bestStreak, module: 'ext' }); }
+    function finish() { ctx.go('result', { summary: round.summary(), bestStreak, module: 'ext', symbolScope: params.symbolScope }); }
 
     function onMirror(m) {
       if (!q) return;

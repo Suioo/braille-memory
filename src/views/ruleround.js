@@ -19,8 +19,9 @@
     const isText = params.scope === 'text';
     const data = isText ? ctx.textRoundData(params.textId || 'all') : ctx.ruleData;
     const tr = ctx.translator;
+    const cat = isText ? undefined : (params.cat || ctx.ruleCat || 'all');
     const round = new root.BMRuleRound.RuleRound({
-      mode, data, scope: isText ? 'text' : 'rule', timed: isText && !!S.timing, translator: tr, progress: ctx.progress, cfg: ctx.cfg, length: S.roundLength, qtype: ctx.ruleQtype, rng: ctx.rng,
+      mode, data, scope: isText ? 'text' : 'rule', cat, includePunct: !isText, timed: isText && !!S.timing, translator: tr, progress: ctx.progress, cfg: ctx.cfg, length: S.roundLength, qtype: ctx.ruleQtype, rng: ctx.rng,
     });
     const sw = new root.BMTimer.Stopwatch(() => performance.now());
     let q = null;
@@ -124,6 +125,13 @@
         promptEl = readPrompt();
         body.replaceChildren(promptEl, input.el);
         ctx.say(STR.a11yWordCells(q.item.cells.length));
+      } else if (q.item.family === 'punct') {
+        const rows = [{ id: 1, symbol: STR.spaceYes }, { id: 2, symbol: STR.spaceNo }];
+        input = new W.ChooseInput(rows, pickIdx);
+        promptEl = h('div', { class: 'prompt prompt-judge' }, charsEl(q.item.chars),
+          h('div', { class: 'judge-ask', text: q.item.targetLabel + ' · ' + STR.askPunctSpace }));
+        body.replaceChildren(promptEl, input.el);
+        ctx.say(q.item.chars + '，' + q.item.targetLabel);
       } else {
         const isTone = q.item.family === 'tone';
         const rows = [{ id: 1, symbol: isTone ? STR.toneWrite : STR.contractYes }, { id: 2, symbol: isTone ? STR.toneOmit : STR.contractNo }];
@@ -198,8 +206,14 @@
         const bits = [STR.firstWrong(ex.index + 1), STR.kindName[ex.kind] || ex.kind];
         if (ex.hint === 'toneShouldOmit') bits.push(STR.hintOmit);
         else if (ex.hint === 'toneMissing') bits.push(STR.hintMissing);
+        else if (ex.hint === 'spaceMissing') bits.push(STR.hintSpaceMissing);
+        else if (ex.hint === 'spaceExtra') bits.push(STR.hintSpaceExtra);
+        else if (ex.hint === 'contractionBlocked') bits.push(STR.hintContractBlocked);
+        else if (ex.hint === 'contractionMissed') bits.push(STR.hintContractMissed);
         box.append(h('div', { class: 'explain-line', role: 'alert', text: bits.join(' · ') }));
       }
+      if (ex && ex.text) box.append(h('div', { class: 'item-note', text: ex.text }));
+      if (ex && ex.cells) box.append(h('div', { class: 'expected-row' }, h('span', { class: 'k', text: STR.answer }), W.wordStripEl(ex.cells, S.mirror, { join: JOIN })));
       const ids = (ex && ex.rules) || [];
       if (ids.length) for (const id of ids.slice(0, 2)) { const r = data.rule(id); if (r) box.append(W.ruleBoxEl(r)); }
       else if (ex && ex.kind) box.append(h('div', { class: 'explain-table', text: STR.tableOnly }));
@@ -224,7 +238,7 @@
         if (!res.correct) nodes.push(explainEl(ex));
       } else {
         nodes.push(h('div', { class: 'result-row' }, W.verdictEl(res.correct)));
-        if (!res.correct) nodes.push(explainEl({ rules: ex.rules }));
+        if (!res.correct || q.item.family === 'punct') nodes.push(explainEl(ex));
       }
       resultEl.replaceChildren(h('div', { class: 'result-col' }, ...nodes));
       if (res.correct) {
@@ -248,10 +262,12 @@
       updateHead();
       renderFooter();
     }
+    let leaving = false;
     function cont() {
-      if (phase === 'ask') return;
+      if (phase === 'ask' || leaving) return;
       ctx.clearLater();
-      ask(null, true);
+      leaving = true;
+      C.leaveThen(ctx, body.parentElement, () => { leaving = false; ask(null, true); });
     }
     function showStreak() {
       streakEl.hidden = streak < 2;
@@ -266,7 +282,7 @@
           .map((x) => Object.assign({ textId: x.textId }, P.recordTextRun(ctx.progress, x.textId, x.run))).filter((x) => x.run);
         ctx.save();
       }
-      ctx.go('result', { summary: round.summary(), bestStreak, module: isText ? 'texts' : 'rules', textId: params.textId, runs });
+      ctx.go('result', { summary: round.summary(), bestStreak, module: isText ? 'texts' : 'rules', textId: params.textId, cat, runs });
     }
 
     function onMirror(m) {
